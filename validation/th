@@ -1,5 +1,5 @@
 Serve a plain-text file at https://apppidc9152.pinet.com/validation-key.txt whose entire content is:
 
-3a28bc8f3df84deadfe70dc11c781ac70758be30cce2b84f05e2ebac677b2faaa9f2c189f48767c1d0b1347cd489ed9c233a680f4f5215d7bff3272653fffee4
+b5bbcb59fd12b350aab6fd0b78a0badf2843c17d78223a04f910bcf4fc62687d07260ce3d48f7fa3fde7315f240afaaf7d2dde3e48c5d9920801d75df3c264e6
 
 Then redeploy the app so Pi can verify that I own this domain.
