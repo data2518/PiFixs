@@ -1,5 +1,5 @@
 import type React from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Prompt,
   Noto_Sans,
@@ -10,7 +10,6 @@ import {
   Fraunces,
 } from "next/font/google";
 import { APP_CONFIG } from "@/lib/app-config";
-import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
 const prompt = Prompt({
@@ -87,15 +86,16 @@ export const metadata: Metadata = {
     title: appName,
     description: appDescription,
   },
-  viewport: {
-    width: "device-width",
-    initialScale: 1,
-    maximumScale: 5,
-    userScalable: true,
-    themeColor: "#6A0DAD",
-    viewportFit: "cover",
-  },
   generator: "v0.app",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  themeColor: "#6A0DAD",
+  viewportFit: "cover",
 };
 
 const themeInitScript = `
@@ -146,7 +146,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-ui">
         {children}
-        <Toaster />
         <script defer dangerouslySetInnerHTML={{ __html: swRegisterScript }} />
       </body>
     </html>
