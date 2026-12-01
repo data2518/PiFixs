@@ -1,14 +1,6 @@
 import type React from "react";
 import type { Metadata, Viewport } from "next";
-import {
-  Prompt,
-  Noto_Sans,
-  Noto_Sans_Thai,
-  Noto_Sans_SC,
-  Noto_Sans_Devanagari,
-  Noto_Sans_Arabic,
-  Fraunces,
-} from "next/font/google";
+import { Prompt, Noto_Sans, Noto_Sans_Thai } from "next/font/google";
 import { APP_CONFIG } from "@/lib/app-config";
 import "./globals.css";
 
@@ -31,35 +23,6 @@ const notoSansThai = Noto_Sans_Thai({
   subsets: ["thai", "latin"],
   variable: "--font-noto-thai",
   display: "swap",
-});
-
-const notoSansDevanagari = Noto_Sans_Devanagari({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["devanagari", "latin"],
-  variable: "--font-noto-devanagari",
-  display: "swap",
-});
-
-const notoSansArabic = Noto_Sans_Arabic({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["arabic"],
-  variable: "--font-noto-arabic",
-  display: "swap",
-});
-
-const notoSansSC = Noto_Sans_SC({
-  weight: ["400", "500", "700"],
-  subsets: ["latin"],
-  variable: "--font-noto-sc",
-  display: "swap",
-  preload: false,
-});
-
-const fraunces = Fraunces({
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  style: ["normal", "italic"],
 });
 
 const appName = APP_CONFIG.TITLE;
@@ -137,7 +100,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${prompt.variable} ${notoSans.variable} ${notoSansThai.variable} ${notoSansDevanagari.variable} ${notoSansArabic.variable} ${notoSansSC.variable} ${fraunces.variable}`}
+      className={`${prompt.variable} ${notoSans.variable} ${notoSansThai.variable}`}
     >
       <head>
         <link rel="manifest" href="/manifest.json" />
