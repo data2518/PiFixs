@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server"
-import { getSql, ensureSchema } from "@/lib/db"
-import { checkRateLimit, rateLimitResponseHeaders } from "@/lib/rate-limit"
+import { NextResponse } from "next/server";
+import { getSql, ensureSchema } from "../../../lib/db";
+import { checkRateLimit, rateLimitResponseHeaders } from "../../../lib/rate-limit";
 
 export const dynamic = "force-dynamic"
 
