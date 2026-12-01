@@ -1,0 +1,23 @@
+{
+  "name": "PiFix AI Chatbot",
+  "short_name": "PiFix",
+  "description": "PiFix แชทบอท AI ตอบคำถาม Pi Network: KYC, ขุด Pi, Ecosystem, เรียนรู้ Pioneer",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F5FF",
+  "theme_color": "#6A0DAD",
+  "icons": [
+    {
+      "src": "/pifix-robot.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/pifix-robot.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

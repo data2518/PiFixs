@@ -1,0 +1,7 @@
+[
+  { "id": "minepi", "name": "Pi Network (official site)", "url": "https://minepi.com" },
+  { "id": "whitepaper", "name": "Pi Whitepaper", "url": "https://minepi.com/white-paper" },
+  { "id": "blog", "name": "Pi Blog", "url": "https://minepi.com/blog" },
+  { "id": "pi-apps", "name": "Pi Developer Platform (GitHub)", "url": "https://github.com/pi-apps" },
+  { "id": "kyc", "name": "Pi KYC / Security guidance", "url": "https://minepi.com/blog" }
+]

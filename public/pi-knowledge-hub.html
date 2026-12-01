@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Pi Knowledge Hub: ศูนย์ความรู้สำหรับ Pioneer พื้นฐาน ความปลอดภัย แหล่งข้อมูลทางการ และการพัฒนา Pi App">
+<meta name="theme-color" content="#4a2a8f">
+<title>Pi Knowledge Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf8ff; --surface:#ffffff; --ink:#1f1535; --muted:#5d5278; --line:#e3dcf2;
+  --purple:#4a2a8f; --purple-soft:#efe9fb; --gold:#e0a526; --gold-ink:#6b4a00; --gold-soft:#fff4d6;
+  --ok:#1f7a4d; --bad:#b3261e; --code-bg:#1d1433; --code-ink:#f1e9ff;
+}
+[data-theme="dark"]{
+  --bg:#130d22; --surface:#1d1433; --ink:#f3eefc; --muted:#b5a8d3; --line:#34274f;
+  --purple:#b79bff; --purple-soft:#2a1f47; --gold:#f0b73a; --gold-ink:#ffe3a1; --gold-soft:#3a2d12;
+  --ok:#5fd39a; --bad:#ff8a80; --code-bg:#0c0717; --code-ink:#f1e9ff;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',sans-serif;font-size:17px;line-height:1.65;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:'Prompt','Sarabun',sans-serif;line-height:1.3;margin:0}
+a{color:var(--purple)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header.top{background:linear-gradient(135deg,#3b1f78,#5a35b0);color:#fff;padding:20px 0 18px}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:44px;height:44px;border-radius:50%;background:var(--gold);color:#3b1f78;display:grid;place-items:center;font:700 26px 'Prompt',sans-serif}
+header.top h1{font-size:1.25rem;color:#fff}
+header.top p{margin:0;font-size:.9rem;color:#e6dcff}
+#themeBtn{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid #ffffff66;background:transparent;color:#fff;font:600 .9rem 'Sarabun',sans-serif;cursor:pointer}
+#themeBtn:hover{background:#ffffff22}
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:2px solid var(--gold)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;scrollbar-width:thin}
+[role="tab"]{flex:0 0 auto;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:600 .98rem 'Prompt',sans-serif;cursor:pointer;white-space:nowrap}
+[role="tab"]:hover{background:var(--purple-soft)}
+[role="tab"][aria-selected="true"]{background:var(--purple);color:#fff}
+[data-theme="dark"] [role="tab"][aria-selected="true"]{color:#1d1433}
+main{padding:24px 0 8px}
+[role="tabpanel"][hidden]{display:none}
+h2{font-size:1.4rem;color:var(--purple);margin-bottom:6px}
+.lead{color:var(--muted);margin:0 0 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h3{font-size:1.05rem;margin-bottom:4px}
+.card p{margin:0}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:1px 10px;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);margin-bottom:6px}
+input[type="search"]{width:100%;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;margin-bottom:14px}
+input[type="search"]:focus{border-color:var(--gold)}
+.alert{border-left:6px solid var(--bad);background:var(--surface);border-radius:10px;padding:14px 16px;margin-bottom:16px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.alert strong{color:var(--bad)}
+.progress{height:14px;background:var(--purple-soft);border-radius:999px;overflow:hidden;margin:6px 0 4px}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--gold));transition:width .3s}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer}
+.check input{width:24px;height:24px;margin-top:3px;accent-color:var(--purple);flex:0 0 auto}
+.check:has(input:checked){background:var(--purple-soft)}
+.check:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--purple);background:transparent;color:var(--purple);font:600 .95rem 'Prompt',sans-serif;cursor:pointer}
+.btn:hover{background:var(--purple-soft)}
+.btn.solid{background:var(--purple);color:#fff}
+[data-theme="dark"] .btn.solid{color:#1d1433}
+ul.links{list-style:none;padding:0;margin:0}
+ul.links li{margin-bottom:8px}
+ul.links a{display:block;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;text-decoration:none;font-weight:600}
+ul.links a:hover{border-color:var(--gold)}
+ul.links small{display:block;font-weight:400;color:var(--muted)}
+ol.steps{padding-left:22px}
+ol.steps li{margin-bottom:6px}
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:14px;overflow-x:auto;font:.85rem/1.6 ui-monospace,Menlo,Consolas,monospace;margin:8px 0 14px;tab-size:2}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+p code,li code{background:var(--purple-soft);padding:1px 6px;border-radius:6px}
+.phases{display:grid;gap:10px}
+.phase{display:flex;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.phase b.n{flex:0 0 36px;height:36px;border-radius:50%;background:var(--gold);color:#3b1f78;display:grid;place-items:center;font:700 1rem 'Prompt',sans-serif}
+.cols{display:grid;gap:10px}
+@media(min-width:600px){.cols{grid-template-columns:1fr 1fr}}
+.opt{display:block;width:100%;text-align:left;min-height:48px;padding:10px 14px;margin-bottom:8px;background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:12px;font:inherit;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--purple)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--purple-soft)}
+.opt.wrong{border-color:var(--bad)}
+.explain{border-radius:12px;padding:12px 14px;background:var(--gold-soft);color:var(--gold-ink);margin:4px 0 12px}
+.score{font:700 1.2rem 'Prompt',sans-serif;color:var(--purple)}
+footer{margin-top:28px;padding:20px 0 32px;border-top:1px solid var(--line);color:var(--muted);font-size:.92rem;text-align:center}
+.empty{color:var(--muted);text-align:center;padding:20px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">π</div>
+      <div>
+        <h1>Pi Knowledge Hub</h1>
+        <p>ศูนย์ความรู้สำหรับ Pioneer</p>
+      </div>
+    </div>
+    <button id="themeBtn" type="button" aria-pressed="false">โหมดมืด</button>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="หมวดเนื้อหา">
+  <div class="wrap" role="tablist">
+    <button role="tab" id="tab-basics" aria-controls="panel-basics" aria-selected="true">พื้นฐาน</button>
+    <button role="tab" id="tab-safety" aria-controls="panel-safety" aria-selected="false" tabindex="-1">ความปลอดภัย</button>
+    <button role="tab" id="tab-sources" aria-controls="panel-sources" aria-selected="false" tabindex="-1">แหล่งข้อมูล</button>
+    <button role="tab" id="tab-dev" aria-controls="panel-dev" aria-selected="false" tabindex="-1">Pi App Dev</button>
+    <button role="tab" id="tab-quiz" aria-controls="panel-quiz" aria-selected="false" tabindex="-1">แบบทดสอบ</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section role="tabpanel" id="panel-basics" aria-labelledby="tab-basics">
+  <h2>พื้นฐานที่ควรรู้</h2>
+  <p class="lead">ค้นหาคำศัพท์ที่ Pioneer ควรเข้าใจ</p>
+  <label for="q" class="sr-only">ค้นหาคำศัพท์</label>
+  <input type="search" id="q" placeholder="ค้นหา เช่น KYC, Node, Mainnet" autocomplete="off">
+  <div id="glossary" aria-live="polite"></div>
+</section>
+
+<section role="tabpanel" id="panel-safety" aria-labelledby="tab-safety" hidden>
+  <h2>เช็กลิสต์ความปลอดภัย</h2>
+  <div class="alert" role="alert"><strong>ห้ามบอกใครเด็ดขาด:</strong> รหัสผ่าน 24 คำ (Passphrase) ทีมงาน Pi ไม่เคยขอรหัสนี้ ใครขอคือมิจฉาชีพ</div>
+  <div class="card" style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;gap:8px"><strong>ความคืบหน้า</strong><span id="pct" aria-live="polite">0 / 8</span></div>
+    <div class="progress" role="progressbar" aria-label="ความคืบหน้าเช็กลิสต์" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="bar"><div id="barFill"></div></div>
+  </div>
+  <div id="checklist"></div>
+  <p><button class="btn" type="button" id="resetChecks">ล้างเครื่องหมายทั้งหมด</button></p>
+</section>
+
+<section role="tabpanel" id="panel-sources" aria-labelledby="tab-sources" hidden>
+  <h2>แหล่งข้อมูลทางการ</h2>
+  <p class="lead">ตรวจสอบข่าวสารจากแหล่งเหล่านี้เท่านั้น และพิมพ์ที่อยู่เว็บเองทุกครั้ง</p>
+  <h3 style="margin:14px 0 8px">Pi Network</h3>
+  <ul class="links">
+    <li><a href="https://minepi.com" target="_blank" rel="noopener noreferrer">minepi.com<small>เว็บไซต์ทางการของ Pi Network</small></a></li>
+    <li><a href="https://minepi.com/blog" target="_blank" rel="noopener noreferrer">Pi Blog<small>ประกาศอย่างเป็นทางการจากทีมงาน</small></a></li>
+    <li><a href="https://minepi.com/faq" target="_blank" rel="noopener noreferrer">FAQ<small>คำถามที่พบบ่อย</small></a></li>
+  </ul>
+  <h3 style="margin:18px 0 8px">เอกสารสำหรับนักพัฒนา</h3>
+  <ul class="links">
+    <li><a href="https://pi-apps.github.io/community-developer-guide/" target="_blank" rel="noopener noreferrer">Community Developer Guide<small>คู่มือเริ่มต้นพัฒนา Pi App</small></a></li>
+    <li><a href="https://github.com/pi-apps/pi-platform-docs" target="_blank" rel="noopener noreferrer">Pi Platform Docs (GitHub)<small>เอกสาร SDK และ Platform API</small></a></li>
+  </ul>
+  <h3 style="margin:18px 0 8px">หน่วยงานกำกับในประเทศไทย</h3>
+  <ul class="links">
+    <li><a href="https://www.sec.or.th" target="_blank" rel="noopener noreferrer">สำนักงาน ก.ล.ต. (SEC Thailand)<small>ตรวจสอบรายชื่อผู้ประกอบธุรกิจสินทรัพย์ดิจิทัลที่ได้รับอนุญาต</small></a></li>
+  </ul>
+</section>
+
+<section role="tabpanel" id="panel-dev" aria-labelledby="tab-dev" hidden>
+  <h2>Pi App Dev</h2>
+  <p class="lead">ภาพรวมการสร้างแอปที่รับชำระเงินด้วย Pi</p>
+
+  <h3 style="margin:14px 0 6px">ขั้นตอนตั้งค่า</h3>
+  <ol class="steps">
+    <li>เปิด Pi Browser แล้วเข้า Developer Portal เพื่อลงทะเบียนแอป</li>
+    <li>ตั้งค่า URL ของแอป (ต้องเป็น HTTPS) แล้วรับ API Key</li>
+    <li>เก็บ API Key ไว้ในตัวแปรสภาพแวดล้อมของเซิร์ฟเวอร์เท่านั้น</li>
+    <li>โหลด Pi SDK ในหน้าเว็บ และเรียก <code>Pi.init</code></li>
+    <li>ทดสอบใน Sandbox ผ่าน Pi Browser ก่อนเปิดใช้งานจริง</li>
+  </ol>
+
+  <h3 style="margin:14px 0 0">ตัวอย่าง SDK (ฝั่งเบราว์เซอร์)</h3>
+<pre><code>&lt;script src="https://sdk.minepi.com/pi-sdk.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  // 1) init
+  Pi.init({ version: "2.0", sandbox: true }); // sandbox: false เมื่อขึ้น Mainnet
+
+  // 2) authenticate
+  const scopes = ["username", "payments"];
+  function onIncompletePaymentFound(payment) {
+    // ส่งให้เซิร์ฟเวอร์ตรวจสอบและ complete/cancel
+    fetch("/api/payments/incomplete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payment })
+    });
+  }
+  const auth = await Pi.authenticate(scopes, onIncompletePaymentFound);
+
+  // 3) createPayment
+  Pi.createPayment(
+    { amount: 1, memo: "ค่าสินค้า", metadata: { orderId: "A001" } },
+    {
+      onReadyForServerApproval: (paymentId) =&gt;
+        fetch("/api/payments/approve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentId })
+        }),
+      onReadyForServerCompletion: (paymentId, txid) =&gt;
+        fetch("/api/payments/complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentId, txid })
+        }),
+      onCancel: (paymentId) =&gt; console.log("ยกเลิก", paymentId),
+      onError: (error, payment) =&gt; console.error(error, payment)
+    }
+  );
+&lt;/script&gt;</code></pre>
+
+  <h3 style="margin:14px 0 8px">การชำระเงิน 3 ขั้นตอน</h3>
+  <div class="phases">
+    <div class="phase"><b class="n">1</b><div><strong>Approve (เซิร์ฟเวอร์)</strong><br>เมื่อผู้ใช้กดจ่าย SDK เรียก <code>onReadyForServerApproval</code> เซิร์ฟเวอร์ตรวจคำสั่งซื้อ แล้วเรียก <code>POST /v2/payments/{id}/approve</code></div></div>
+    <div class="phase"><b class="n">2</b><div><strong>ผู้ใช้ลงนามธุรกรรม</strong><br>ผู้ใช้ยืนยันใน Pi Wallet และธุรกรรมถูกส่งขึ้นบล็อกเชน</div></div>
+    <div class="phase"><b class="n">3</b><div><strong>Complete (เซิร์ฟเวอร์)</strong><br>SDK เรียก <code>onReadyForServerCompletion</code> พร้อม <code>txid</code> เซิร์ฟเวอร์ตรวจสอบ แล้วเรียก <code>POST /v2/payments/{id}/complete</code> ก่อนส่งมอบสินค้า</div></div>
+  </div>
+
+  <h3 style="margin:14px 0 0">ตัวอย่างฝั่งเซิร์ฟเวอร์ (Node.js)</h3>
+<pre><code>// ใช้ PI_API_KEY จาก env เท่านั้น ห้ามส่งไปฝั่งเบราว์เซอร์
+const PI = "https://api.minepi.com/v2/payments";
+const headers = {
+  Authorization: `Key ${process.env.PI_API_KEY}`,
+  "Content-Type": "application/json"
+};
+
+export async function approve(paymentId) {
+  return fetch(`${PI}/${paymentId}/approve`, { method: "POST", headers });
+}
+
+export async function complete(paymentId, txid) {
+  return fetch(`${PI}/${paymentId}/complete`, {
+    method: "POST", headers, body: JSON.stringify({ txid })
+  });
+}</code></pre>
+
+  <div class="alert"><strong>API Key ต้องอยู่ฝั่งเซิร์ฟเวอร์เท่านั้น</strong> ห้ามใส่ในโค้ดหน้าเว็บ ห้ามคอมมิตลง Git และห้ามใช้ตัวแปรที่ขึ้นต้นด้วย <code>NEXT_PUBLIC_</code></div>
+
+  <h3 style="margin:14px 0 8px">Sandbox เทียบกับ Mainnet</h3>
+  <div class="cols">
+    <div class="card"><span class="tag">Sandbox</span><p>ใช้ทดสอบ ตั้ง <code>sandbox: true</code> เปิดผ่าน Sandbox URL ใน Pi Browser ไม่ใช้ Pi จริง</p></div>
+    <div class="card"><span class="tag">Mainnet</span><p>ใช้งานจริง ตั้ง <code>sandbox: false</code> ธุรกรรมใช้ Pi จริงและย้อนกลับไม่ได้ ควรทดสอบให้ครบก่อน</p></div>
+  </div>
+</section>
+
+<section role="tabpanel" id="panel-quiz" aria-labelledby="tab-quiz" hidden>
+  <h2>แบบทดสอบ 5 ข้อ</h2>
+  <p class="lead">เลือกคำตอบเพื่อดูเฉลยทันที</p>
+  <div id="quiz"></div>
+  <p class="score" id="score" aria-live="polite"></p>
+  <p><button class="btn solid" type="button" id="retry">เริ่มใหม่</button></p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>ไม่ใช่คำแนะนำทางการเงิน</strong> เนื้อหานี้เพื่อการศึกษาเท่านั้น โปรดตรวจสอบกับเอกสารและประกาศทางการของ Pi Network ก่อนตัดสินใจเสมอ</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var store = {
+    get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
+    set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  };
+
+  /* Theme */
+  var root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+  function applyTheme(t){
+    root.setAttribute('data-theme',t);
+    themeBtn.textContent = t==='dark' ? 'โหมดสว่าง' : 'โหมดมืด';
+    themeBtn.setAttribute('aria-pressed', t==='dark');
+  }
+  var saved = store.get('pkh-theme');
+  applyTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  themeBtn.addEventListener('click',function(){
+    var t = root.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+    applyTheme(t); store.set('pkh-theme',t);
+  });
+
+  /* Tabs */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function show(tab, focus){
+    tabs.forEach(function(t){
+      var on = t===tab;
+      t.setAttribute('aria-selected',on);
+      t.tabIndex = on?0:-1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if(focus) tab.focus();
+    tab.scrollIntoView({block:'nearest',inline:'center'});
+    window.scrollTo({top:0});
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){show(t)});
+    t.addEventListener('keydown',function(e){
+      var n = null;
+      if(e.key==='ArrowRight') n = tabs[(i+1)%tabs.length];
+      if(e.key==='ArrowLeft') n = tabs[(i-1+tabs.length)%tabs.length];
+      if(e.key==='Home') n = tabs[0];
+      if(e.key==='End') n = tabs[tabs.length-1];
+      if(n){e.preventDefault();show(n,true)}
+    });
+  });
+
+  /* Glossary */
+  var terms = [
+    ['KYC','Know Your Customer: การยืนยันตัวตนว่าเป็นบุคคลจริง เพื่อให้บัญชี Pi ผ่านเกณฑ์ก่อนย้าย Pi ไป Mainnet ทำผ่านแอป Pi เท่านั้น'],
+    ['Mainnet','เครือข่ายบล็อกเชนจริงที่ธุรกรรมมีผลจริง Pi มีช่วง Enclosed Mainnet ที่จำกัดการเชื่อมต่อกับภายนอกตามนโยบายของทีมงาน'],
+    ['Testnet','เครือข่ายทดสอบสำหรับนักพัฒนาและ Node ใช้ Test-Pi ซึ่งไม่มีมูลค่า'],
+    ['Node','คอมพิวเตอร์ที่ร่วมตรวจสอบและเก็บข้อมูลของเครือข่าย Pi ช่วยให้เครือข่ายกระจายศูนย์มากขึ้น'],
+    ['Passphrase','รหัสผ่าน 24 คำของกระเป๋า Pi ผู้ที่ถือรหัสนี้ควบคุมเหรียญในกระเป๋าได้ ห้ามบอกใคร ห้ามพิมพ์ลงเว็บที่ไม่ใช่ Pi Wallet ทางการ'],
+    ['Token unlock','การปลดล็อกเหรียญที่ถูกล็อกไว้ตามเงื่อนไข เช่น ระยะเวลาล็อก ให้ดูกำหนดการจากแอป Pi และประกาศทางการเท่านั้น'],
+    ['Scam (มิจฉาชีพ)','การหลอกลวง เช่น ขอ Passphrase ลิงก์ปลอม ชวนลงทุนผลตอบแทนสูง หรืออ้างว่าช่วยปลดล็อกเหรียญโดยคิดค่าธรรมเนียม']
+  ];
+  var q = document.getElementById('q'), gl = document.getElementById('glossary');
+  function renderGlossary(){
+    var s = q.value.trim().toLowerCase();
+    var list = terms.filter(function(t){return (t[0]+' '+t[1]).toLowerCase().indexOf(s)>-1});
+    gl.innerHTML = '';
+    if(!list.length){var p=document.createElement('p');p.className='empty';p.textContent='ไม่พบคำที่ค้นหา';gl.appendChild(p);return}
+    list.forEach(function(t){
+      var c=document.createElement('article');c.className='card';
+      var h=document.createElement('h3');h.textContent=t[0];
+      var p=document.createElement('p');p.textContent=t[1];
+      c.appendChild(h);c.appendChild(p);gl.appendChild(c);
+    });
+  }
+  q.addEventListener('input',renderGlossary);
+  renderGlossary();
+
+  /* Checklist */
+  var items = [
+    'ไม่เคยบอกรหัสผ่าน 24 คำให้ใคร และไม่พิมพ์ลงเว็บหรือแชท',
+    'จดรหัสผ่าน 24 คำลงกระดาษและเก็บไว้ในที่ปลอดภัยออฟไลน์',
+    'เปิดใช้การยืนยันตัวตนสองชั้นของอีเมลและบัญชีที่ผูกกับ Pi',
+    'ใช้แอป Pi และ Pi Browser จากแหล่งทางการเท่านั้น',
+    'ไม่กดลิงก์จากข้อความแปลก ๆ พิมพ์ที่อยู่เว็บเองทุกครั้ง',
+    'ไม่จ่ายค่าธรรมเนียมเพื่อ "ปลดล็อก" หรือ "เร่ง KYC"',
+    'ไม่เชื่อคำชวนลงทุนที่รับประกันผลตอบแทน',
+    'ตรวจสอบข่าวกับ minepi.com และผู้ให้บริการกับ ก.ล.ต. ก่อนเสมอ'
+  ];
+  var KEY='pkh-checks', state = items.map(function(){return false});
+  try{var s=JSON.parse(store.get(KEY)||'null'); if(Array.isArray(s)&&s.length===items.length) state=s.map(Boolean)}catch(e){}
+  var box=document.getElementById('checklist'), pct=document.getElementById('pct'),
+      bar=document.getElementById('bar'), fill=document.getElementById('barFill');
+  function paintProgress(){
+    var n=state.filter(Boolean).length;
+    pct.textContent=n+' / '+items.length;
+    bar.setAttribute('aria-valuenow',n);
+    fill.style.width=(n/items.length*100)+'%';
+  }
+  items.forEach(function(text,i){
+    var l=document.createElement('label');l.className='check';
+    var c=document.createElement('input');c.type='checkbox';c.checked=state[i];
+    var sp=document.createElement('span');sp.textContent=text;
+    c.addEventListener('change',function(){
+      state[i]=c.checked;store.set(KEY,JSON.stringify(state));paintProgress();
+    });
+    l.appendChild(c);l.appendChild(sp);box.appendChild(l);
+  });
+  document.getElementById('resetChecks').addEventListener('click',function(){
+    state=items.map(function(){return false});
+    store.set(KEY,JSON.stringify(state));
+    Array.prototype.forEach.call(box.querySelectorAll('input'),function(c){c.checked=false});
+    paintProgress();
+  });
+  paintProgress();
+
+  /* Quiz */
+  var qs = [
+    {q:'ใครก็ตามขอรหัสผ่าน 24 คำของคุณ ควรทำอย่างไร',o:['ให้ได้ถ้าอ้างว่าเป็นทีมงาน Pi','ปฏิเสธทันที เพราะเป็นมิจฉาชีพ','ให้เฉพาะ 12 คำแรก'],a:1,e:'ทีมงาน Pi ไม่เคยขอ Passphrase ผู้ที่ถือรหัสนี้ควบคุมกระเป๋าของคุณได้ทั้งหมด'},
+    {q:'KYC คืออะไร',o:['การยืนยันตัวตนว่าเป็นบุคคลจริง','การขุดเหรียญเพิ่ม','การซื้อเหรียญจากตลาด'],a:0,e:'KYC คือกระบวนการยืนยันตัวตน ทำผ่านแอป Pi อย่างเป็นทางการ ไม่ต้องจ่ายเงินให้ใคร'},
+    {q:'เว็บหนึ่งบอกว่าจ่ายค่าธรรมเนียมแล้วจะปลดล็อกเหรียญเร็วขึ้น ควรทำอย่างไร',o:['จ่ายเพื่อไม่ให้พลาดโอกาส','ไม่จ่าย และตรวจสอบกับประกาศทางการ','ส่งต่อให้เพื่อน'],a:1,e:'การเรียกเก็บเงินเพื่อปลดล็อกหรือเร่ง KYC เป็นรูปแบบการหลอกลวงที่พบบ่อย'},
+    {q:'ในการชำระเงินด้วย Pi SDK ขั้น Approve และ Complete ควรทำที่ไหน',o:['ในเบราว์เซอร์ของผู้ใช้','บนเซิร์ฟเวอร์ของนักพัฒนา','ทำที่ไหนก็ได้'],a:1,e:'ต้องเรียก Platform API ด้วย API Key ฝั่งเซิร์ฟเวอร์ เพื่อไม่ให้ Key รั่วไหลและตรวจสอบคำสั่งซื้อได้'},
+    {q:'ควรตั้ง sandbox: true เมื่อใด',o:['ตอนทดสอบแอปก่อนเปิดใช้งานจริง','ตอนขึ้น Mainnet','ไม่ควรใช้เลย'],a:0,e:'Sandbox ใช้ทดสอบโดยไม่ใช้ Pi จริง เมื่อพร้อมแล้วจึงเปลี่ยนเป็น sandbox: false'}
+  ];
+  var quiz=document.getElementById('quiz'), scoreEl=document.getElementById('score'), score, answered;
+  function buildQuiz(){
+    quiz.innerHTML='';score=0;answered=0;scoreEl.textContent='';
+    qs.forEach(function(item,qi){
+      var card=document.createElement('fieldset');card.className='card';
+      card.style.minInlineSize='0';
+      var lg=document.createElement('legend');lg.style.cssText='font:600 1.05rem Prompt,sans-serif;padding:0 6px';
+      lg.textContent=(qi+1)+'. '+item.q;card.appendChild(lg);
+      var ex=document.createElement('div');ex.className='explain';ex.hidden=true;ex.setAttribute('role','status');
+      var btns=[];
+      item.o.forEach(function(text,oi){
+        var b=document.createElement('button');b.type='button';b.className='opt';b.textContent=text;
+        b.addEventListener('click',function(){
+          btns.forEach(function(x,xi){
+            x.disabled=true;
+            if(xi===item.a)x.classList.add('right');
+            else if(xi===oi)x.classList.add('wrong');
+          });
+          var ok=oi===item.a;if(ok)score++;
+          ex.textContent=(ok?'ถูกต้อง: ':'ยังไม่ถูก: ')+item.e;ex.hidden=false;
+          answered++;
+          if(answered===qs.length)scoreEl.textContent='คะแนนของคุณ '+score+' / '+qs.length;
+        });
+        btns.push(b);card.appendChild(b);
+      });
+      card.appendChild(ex);quiz.appendChild(card);
+    });
+  }
+  document.getElementById('retry').addEventListener('click',buildQuiz);
+  buildQuiz();
+})();
+</script>
+</body>
+</html>

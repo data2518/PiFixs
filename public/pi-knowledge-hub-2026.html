@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0714">
+<title>Pi Knowledge Hub 2026</title>
+<meta name="description" content="ศูนย์ความรู้ Pi Network 2026 สำหรับ Pioneer: การขุด โทเคโนมิกส์ ไทม์ไลน์ ระบบนิเวศ และการป้องกันมิจฉาชีพ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0714; --bg2:#130b24; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
+  --text:#efeaf8; --muted:#a79dc0; --purple:#8b5cf6; --purple-d:#5b21b6; --gold:#f5c451; --gold-d:#c9962b;
+  --grad:linear-gradient(135deg,#8b5cf6 0%,#c084fc 45%,#f5c451 100%);
+  --danger:#f87171; --ok:#4ade80;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;font-size:16px;
+  background-image:radial-gradient(60rem 40rem at 10% -10%,rgba(139,92,246,.28),transparent 60%),radial-gradient(50rem 36rem at 100% 10%,rgba(245,196,81,.12),transparent 60%);
+  background-attachment:fixed;overflow-x:hidden}
+h1,h2,h3,h4,.nav a,.btn,.tab{font-family:'Prompt',sans-serif}
+a{color:var(--gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+section{padding:72px 0}
+.eyebrow{font-family:'Prompt';font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
+h2{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.25;margin:8px 0 12px;font-weight:600}
+.lead{color:var(--muted);max-width:68ch}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.glass{background:var(--card);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.note{font-size:.88rem;color:var(--muted);border-left:3px solid var(--gold);padding-left:12px;margin-top:16px}
+.tag{display:inline-block;font-size:.72rem;font-family:'Prompt';padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.fact{color:var(--ok);border-color:rgba(74,222,128,.4)}
+.tag.opinion{color:var(--gold);border-color:rgba(245,196,81,.4)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:rgba(11,7,20,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:16px;height:60px}
+.brand{font-family:'Prompt';font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none}
+.logo{width:28px;height:28px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#1a0f33;font-weight:700;font-size:1rem}
+.nav ul{list-style:none;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a.link{display:block;padding:6px 12px;border-radius:99px;color:var(--muted);text-decoration:none;font-size:.88rem;white-space:nowrap}
+.nav a.link:hover,.nav a.link.on{color:var(--text);background:rgba(139,92,246,.22)}
+
+/* hero */
+.hero{padding:88px 0 56px;text-align:center}
+.hero h1{font-size:clamp(2.2rem,7vw,4.4rem);line-height:1.1;font-weight:700;margin:14px 0}
+.hero p{max-width:62ch;margin:0 auto;color:var(--muted);font-size:1.08rem}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:28px 0}
+.chip{padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:.9rem;display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.btn{display:inline-block;padding:12px 26px;border-radius:99px;background:var(--grad);color:#1a0f33;font-weight:600;text-decoration:none;border:0;cursor:pointer;font-size:1rem}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:40px}
+.stat b{display:block;font-family:'Prompt';font-size:1.7rem}
+.stat span{font-size:.85rem;color:var(--muted)}
+
+/* tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 16px}
+.tab{padding:9px 18px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:.92rem;font-weight:500}
+.tab[aria-selected="true"]{background:var(--grad);color:#1a0f33;border-color:transparent;font-weight:600}
+.panel[hidden]{display:none}
+
+/* formula */
+.formula{font-family:'Prompt';font-size:clamp(1rem,3.6vw,1.7rem);text-align:center;padding:26px 14px;overflow-x:auto;white-space:nowrap}
+.formula button{font:inherit;background:none;border:0;border-bottom:2px dashed var(--gold);color:var(--gold);cursor:pointer;padding:0 4px}
+.formula button.on,.formula button:hover{background:rgba(245,196,81,.15);border-radius:6px}
+.op{color:var(--muted)}
+.term-box{min-height:120px}
+.term-box h3{color:var(--gold);margin-bottom:6px}
+
+/* donut */
+.donut-row{display:flex;gap:36px;align-items:center;flex-wrap:wrap;justify-content:center}
+.donut{width:260px;height:260px;border-radius:50%;position:relative;flex:none;
+  background:conic-gradient(#8b5cf6 0 65%,#f5c451 65% 85%,#c084fc 85% 95%,#fb923c 95% 100%);
+  transition:transform .3s}
+.donut::after{content:"";position:absolute;inset:48px;border-radius:50%;background:var(--bg2);border:1px solid var(--line)}
+.donut-c{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:2;font-family:'Prompt'}
+.donut-c b{font-size:1.9rem;display:block;line-height:1.1}
+.donut-c span{font-size:.78rem;color:var(--muted)}
+.legend{list-style:none;display:grid;gap:10px;flex:1;min-width:240px}
+.legend button{width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit}
+.legend button[aria-pressed="true"]{border-color:var(--gold);background:rgba(245,196,81,.1)}
+.sw{width:14px;height:14px;border-radius:4px;flex:none}
+.legend em{margin-left:auto;font-style:normal;font-family:'Prompt';font-weight:600}
+.legend-d{min-height:64px;margin-top:12px;color:var(--muted);font-size:.95rem}
+
+/* timeline */
+.yrs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.yr{flex:none}
+.tl-body{display:grid;gap:12px}
+.ev{display:flex;gap:14px}
+.ev i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--grad);margin-top:9px;box-shadow:0 0 12px rgba(245,196,81,.6)}
+.ev h4{font-weight:600}
+.ev p{color:var(--muted);font-size:.95rem}
+
+/* ecosystem */
+.eco{display:flex;gap:14px}
+.ico{flex:none;width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,rgba(139,92,246,.35),rgba(245,196,81,.25));border:1px solid var(--line);display:grid;place-items:center;position:relative}
+.ico::before{content:"";width:18px;height:18px;border:2.5px solid var(--gold);display:block}
+.ico.c1::before{border-radius:50%}
+.ico.c2::before{border-radius:4px}
+.ico.c3::before{transform:rotate(45deg);border-radius:3px;width:15px;height:15px}
+.ico.c4::before{border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.ico.c5::before{border-radius:6px 6px 14px 14px}
+.ico.c6::before{border-width:2.5px 0 2.5px 0;height:14px}
+.ico.c7::before{border-radius:50%;border-style:dashed}
+.eco h3{font-size:1.05rem}
+.eco p{color:var(--muted);font-size:.92rem}
+
+/* checklist */
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:14px 0 18px}
+.bar div{height:100%;width:0;background:var(--grad);transition:width .35s}
+.steps{list-style:none;display:grid;gap:10px;counter-reset:s}
+.steps label{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;counter-increment:s}
+.steps input{position:absolute;opacity:0}
+.steps .bx{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--purple);display:grid;place-items:center;font-size:.8rem;font-family:'Prompt';color:var(--muted);margin-top:2px}
+.steps .bx::before{content:counter(s)}
+.steps input:checked + .bx{background:var(--grad);border-color:transparent;color:#1a0f33}
+.steps input:checked + .bx::before{content:"\2713";font-weight:700}
+.steps input:checked ~ .tx{opacity:.6;text-decoration:line-through}
+.steps input:focus-visible + .bx{outline:3px solid var(--gold);outline-offset:3px}
+.steps b{font-family:'Prompt';font-weight:500;display:block}
+.steps small{color:var(--muted)}
+
+/* price */
+.price{display:flex;gap:16px;flex-wrap:wrap;align-items:stretch}
+.price .big{flex:1;min-width:240px;text-align:center}
+.price .big b{display:block;font-family:'Prompt';font-size:clamp(2rem,6vw,3rem)}
+.reasons{display:grid;gap:10px;margin-top:6px}
+.reasons li{list-style:none;display:flex;gap:10px}
+.reasons li::before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--gold);margin-top:10px;transform:rotate(45deg)}
+
+/* scam */
+.scam{border-color:rgba(248,113,113,.45);background:linear-gradient(135deg,rgba(248,113,113,.12),rgba(139,92,246,.08))}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:14px 0}
+.words span{font-family:'Prompt';font-size:.82rem;text-align:center;padding:6px;border-radius:10px;border:1px dashed rgba(248,113,113,.5);color:var(--danger);letter-spacing:.2em}
+.dont{list-style:none;display:grid;gap:8px}
+.dont li{display:flex;gap:10px}
+.dont li::before{content:"\00D7";color:var(--danger);font-weight:700;font-family:'Prompt'}
+.do li::before{content:"\2713";color:var(--ok)}
+
+/* faq */
+details{border:1px solid var(--line);background:var(--card);border-radius:16px;margin-bottom:10px;overflow:hidden}
+summary{cursor:pointer;padding:16px 20px;font-family:'Prompt';font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--gold);font-size:1.4rem;line-height:1;transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg)}
+details > div{padding:0 20px 18px;color:var(--muted)}
+
+footer{border-top:1px solid var(--line);padding:34px 0 60px;color:var(--muted);font-size:.88rem;text-align:center}
+footer p{max-width:70ch;margin:0 auto 8px}
+@media (max-width:640px){section{padding:52px 0}.donut{width:220px;height:220px}.donut::after{inset:40px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="logo" aria-hidden="true">&pi;</span>Pi Hub 2026</a>
+    <nav aria-label="เมนูหลัก">
+      <ul id="navlinks">
+        <li><a class="link" href="#mining">การขุด</a></li>
+        <li><a class="link" href="#tokenomics">โทเคโนมิกส์</a></li>
+        <li><a class="link" href="#timeline">ไทม์ไลน์</a></li>
+        <li><a class="link" href="#ecosystem">ระบบนิเวศ</a></li>
+        <li><a class="link" href="#checklist">เช็กลิสต์</a></li>
+        <li><a class="link" href="#price">ราคา</a></li>
+        <li><a class="link" href="#scam">กันมิจฉาชีพ</a></li>
+        <li><a class="link" href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<!-- 1 HERO -->
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Pi Knowledge Hub 2026</span>
+    <h1><span class="grad-text">Pi Network</span><br>ขุดผ่านมือถือ ด้วยฉันทามติ SCP</h1>
+    <p>Pi Network เป็นโครงการเหรียญดิจิทัลที่ให้ผู้ใช้ &ldquo;ขุด&rdquo; ผ่านแอปบนมือถือ โดยไม่ต้องใช้เครื่องขุดแบบเดิม ก่อตั้งโดยทีมนักวิชาการจากมหาวิทยาลัยสแตนฟอร์ด และใช้กลไกฉันทามติแบบ Stellar Consensus Protocol (SCP)</p>
+    <div class="chips">
+      <span class="chip"><i class="dot"></i>Mobile Mining</span>
+      <span class="chip"><i class="dot"></i>Stellar Consensus Protocol</span>
+      <span class="chip"><i class="dot"></i>ผู้ก่อตั้งจากสแตนฟอร์ด</span>
+    </div>
+    <a class="btn" href="#mining">เริ่มเรียนรู้</a>
+    <a class="btn ghost" href="#scam">ดูวิธีป้องกันมิจฉาชีพ</a>
+    <div class="stats">
+      <div class="glass stat"><b class="grad-text">100,000M</b><span>เหรียญสูงสุดตามแผน</span></div>
+      <div class="glass stat"><b class="grad-text">2019</b><span>ปีที่เปิดตัว</span></div>
+      <div class="glass stat"><b class="grad-text">Feb 2025</b><span>Open Mainnet</span></div>
+      <div class="glass stat"><b class="grad-text">9,000+</b><span>แอปในระบบนิเวศ*</span></div>
+    </div>
+    <p class="note" style="max-width:62ch;margin:20px auto 0;text-align:left">*ตัวเลขจำนวนแอปมาจากข้อมูลที่เผยแพร่ในชุมชน โปรดตรวจสอบกับประกาศทางการของ Pi Core Team</p>
+  </div>
+</section>
+
+<!-- 2 MINING -->
+<section id="mining">
+  <div class="wrap">
+    <span class="eyebrow">Mining</span>
+    <h2>สูตรการขุด <span class="grad-text">M = B &times; (P + SC + R + N + App + Lockup)</span></h2>
+    <p class="lead">แตะตัวแปรในสูตรเพื่อดูคำอธิบาย สูตรนี้เป็นการสรุปแนวคิดจากชุมชน ตัวแปรและค่าจริงอาจเปลี่ยนตามประกาศของ Pi Core Team</p>
+    <div class="glass" style="margin-top:22px">
+      <div class="formula" role="group" aria-label="ตัวแปรในสูตรการขุด" id="formula"></div>
+      <div class="term-box" id="termBox" aria-live="polite"></div>
+    </div>
+    <p class="note">สถานะ: <span class="tag opinion">การตีความ</span> สูตรนี้เป็นแบบจำลองเพื่อการเรียนรู้ ไม่ใช่สเปกทางการ</p>
+  </div>
+</section>
+
+<!-- 3 TOKENOMICS -->
+<section id="tokenomics">
+  <div class="wrap">
+    <span class="eyebrow">Tokenomics</span>
+    <h2>การกระจายเหรียญ สูงสุด <span class="grad-text">100,000 ล้าน Pi</span></h2>
+    <p class="lead">เลือกส่วนในรายการเพื่อดูรายละเอียด</p>
+    <div class="glass" style="margin-top:22px">
+      <div class="donut-row">
+        <div class="donut" role="img" aria-label="แผนภูมิโดนัท: ชุมชน 65% ทีม 20% ระบบนิเวศ 10% สภาพคล่อง 5%">
+          <div class="donut-c"><div><b id="dPct">65%</b><span id="dName">ชุมชน</span></div></div>
+        </div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+      <div class="legend-d" id="legendD" aria-live="polite"></div>
+    </div>
+    <p class="note">สัดส่วนอ้างอิงจากเอกสารที่ทีมโครงการเผยแพร่ ปริมาณที่หมุนเวียนจริงขึ้นอยู่กับการปลดล็อกและ KYC</p>
+  </div>
+</section>
+
+<!-- 4 TIMELINE -->
+<section id="timeline">
+  <div class="wrap">
+    <span class="eyebrow">Timeline</span>
+    <h2>เส้นทาง <span class="grad-text">2019 &ndash; 2026</span></h2>
+    <div class="tabs yrs" role="tablist" aria-label="เลือกช่วงเวลา" id="yrTabs"></div>
+    <div class="glass tl-body" id="tlBody" role="tabpanel" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 5 ECOSYSTEM -->
+<section id="ecosystem">
+  <div class="wrap">
+    <span class="eyebrow">Ecosystem</span>
+    <h2>ระบบนิเวศของ <span class="grad-text">Pioneer</span></h2>
+    <div class="tabs" role="tablist" aria-label="หมวดระบบนิเวศ" id="ecoTabs">
+      <button class="tab" role="tab" aria-selected="true" data-f="all">ทั้งหมด</button>
+      <button class="tab" role="tab" aria-selected="false" data-f="core">เครื่องมือหลัก</button>
+      <button class="tab" role="tab" aria-selected="false" data-f="community">ชุมชน</button>
+      <button class="tab" role="tab" aria-selected="false" data-f="apps">แอปและ AI</button>
+    </div>
+    <div class="grid g2" id="ecoGrid"></div>
+  </div>
+</section>
+
+<!-- 6 CHECKLIST -->
+<section id="checklist">
+  <div class="wrap">
+    <span class="eyebrow">Mainnet Checklist</span>
+    <h2>เช็กลิสต์ <span class="grad-text">8 ขั้นตอน</span> สู่ Mainnet</h2>
+    <div class="glass">
+      <div style="display:flex;justify-content:space-between;font-family:'Prompt'"><span>ความคืบหน้า</span><span id="prog">0 / 8</span></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="barWrap"><div id="barFill"></div></div>
+      <ol class="steps" id="steps"></ol>
+      <button class="btn ghost" id="resetChk" style="margin-top:16px">รีเซ็ต</button>
+    </div>
+    <p class="note">ขั้นตอนอาจแตกต่างตามประเทศและเวอร์ชันแอป โปรดทำตามที่แอป Pi แสดงเสมอ</p>
+  </div>
+</section>
+
+<!-- 7 PRICE -->
+<section id="price">
+  <div class="wrap">
+    <span class="eyebrow">Price</span>
+    <h2>เรื่องราคา: ข้อเท็จจริงและมุมมอง</h2>
+    <p class="lead">หน้านี้ไม่ใช่คำแนะนำการลงทุนและไม่รับประกันราคาใด ๆ</p>
+    <div class="price" style="margin-top:22px">
+      <div class="glass big">
+        <span class="tag fact">ข้อเท็จจริง</span>
+        <p style="margin-top:10px;color:var(--muted)">จุดสูงสุดตลอดกาล (ATH) ช่วง Open Mainnet ก.พ. 2025</p>
+        <b class="grad-text">~$3</b>
+        <p class="note" style="text-align:left">หลังจากนั้นราคาปรับลงแรง ประมาณ 90% จากจุดสูงสุดตามที่ตลาดรายงาน</p>
+      </div>
+      <div class="glass big">
+        <span class="tag opinion">มุมมองจากข้อมูลตลาด</span>
+        <p style="margin-top:10px;color:var(--muted)">ช่วงราคาที่พบในปี 2026 (ไม่ใช่คำพยากรณ์)</p>
+        <b class="grad-text">$0.08 &ndash; $0.20</b>
+        <p class="note" style="text-align:left">ราคาเปลี่ยนแปลงได้ตลอด ตรวจสอบกับแหล่งข้อมูลตลาดที่เชื่อถือได้</p>
+      </div>
+    </div>
+    <div class="glass" style="margin-top:16px">
+      <h3>เหตุผลที่ราคาลดลงประมาณ 90% <span class="tag opinion">การวิเคราะห์</span></h3>
+      <ul class="reasons" style="margin-top:12px">
+        <li>การเปิดซื้อขายช่วงแรกมีสภาพคล่องจำกัด ราคาจึงผันผวนสูง</li>
+        <li>มีเหรียญที่ปลดล็อกแล้วจำนวนมากเมื่อเทียบกับความต้องการใช้งานจริง</li>
+        <li>ระบบนิเวศและการใช้จ่ายจริงยังอยู่ระหว่างการพัฒนา</li>
+        <li>ตลาดคริปโตโดยรวมและความเชื่อมั่นต่อโครงการใหม่ส่งผลต่อราคา</li>
+        <li>ข้อกังวลเรื่องความโปร่งใสและการปล่อยเหรียญทำให้นักลงทุนบางส่วนระมัดระวัง</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 8 SCAM -->
+<section id="scam">
+  <div class="wrap">
+    <span class="eyebrow">Scam Protection</span>
+    <h2>ป้องกันมิจฉาชีพ <span class="grad-text">และรหัส 24 คำ</span></h2>
+    <div class="glass scam">
+      <h3>ห้ามบอกใครเด็ดขาด: Passphrase 24 คำ</h3>
+      <p style="color:var(--muted)">รหัส 24 คำคือกุญแจของกระเป๋า ใครมีรหัสนี้ควบคุมเหรียญของคุณได้ทั้งหมด ทีม Pi และทีมงานที่แท้จริงจะไม่ขอรหัสนี้จากคุณ</p>
+      <div class="words" aria-hidden="true" id="words"></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="glass">
+        <h3>อย่าทำ</h3>
+        <ul class="dont" style="margin-top:10px">
+          <li>ส่ง Passphrase ให้ใครก็ตาม แม้อ้างว่าเป็นแอดมิน</li>
+          <li>พิมพ์ Passphrase ในเว็บไซต์หรือแบบฟอร์มที่ไม่รู้จัก</li>
+          <li>ถ่ายภาพหน้าจอหรือเก็บ Passphrase ไว้ในแชท/คลาวด์</li>
+          <li>โอนเหรียญเพื่อ &ldquo;ปลดล็อก&rdquo; หรือ &ldquo;ยืนยันตัวตน&rdquo; กับบุคคลที่สาม</li>
+          <li>เชื่อคำเชิญชวนที่รับประกันกำไรหรือราคา</li>
+        </ul>
+      </div>
+      <div class="glass">
+        <h3>ควรทำ</h3>
+        <ul class="dont do" style="margin-top:10px">
+          <li>จดรหัสบนกระดาษ เก็บในที่ปลอดภัยแบบออฟไลน์</li>
+          <li>เข้าผ่านแอปทางการและ Pi Browser เท่านั้น</li>
+          <li>ตรวจสอบลิงก์ให้เป็นโดเมนทางการก่อนกดเสมอ</li>
+          <li>เปิดการป้องกันบัญชีและตรวจสอบข้อความที่ผิดปกติ</li>
+          <li>หากสงสัย ให้หยุดและสอบถามช่องทางทางการ</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <span class="eyebrow">FAQ</span>
+    <h2>คำถามที่พบบ่อย</h2>
+    <div id="faqList" style="margin-top:20px"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>ไม่ใช่คำแนะนำทางการเงิน</strong> เนื้อหาเพื่อการศึกษาเท่านั้น ไม่รับประกันราคาหรือผลตอบแทน การลงทุนในสินทรัพย์ดิจิทัลมีความเสี่ยง</p>
+    <p>ตรวจสอบข้อมูลกับประกาศทางการของ Pi Core Team และเอกสารอย่างเป็นทางการเสมอ เนื้อหาเป็นเว็บไซต์ชุมชน ไม่ใช่เว็บไซต์ทางการของ Pi Network</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+
+  /* Mining formula */
+  var terms=[
+    {k:'M',n:'M (Mining rate)',d:'อัตราการขุดต่อชั่วโมงที่ Pioneer ได้รับ เป็นผลลัพธ์ของสูตร',op:false},
+    {k:'B',n:'B (Base rate)',d:'อัตราพื้นฐานของระบบ ซึ่งลดลงตามจำนวนผู้ใช้ที่เพิ่มขึ้นตามแนวคิดของโครงการ'},
+    {k:'P',n:'P (Pioneer)',d:'โบนัสสำหรับการเป็น Pioneer ที่ผ่านการยืนยันและใช้งานสม่ำเสมอ'},
+    {k:'SC',n:'SC (Security Circle)',d:'โบนัสจากการสร้างวงจรความปลอดภัยกับคนที่ไว้ใจ เพื่อช่วยยืนยันความน่าเชื่อถือของเครือข่าย'},
+    {k:'R',n:'R (Referral)',d:'โบนัสจากการเชิญเพื่อนที่เป็นผู้ใช้จริงและเข้ามาขุดอย่างต่อเนื่อง'},
+    {k:'N',n:'N (Node)',d:'โบนัสสำหรับผู้ที่รัน Pi Node เพื่อช่วยเครือข่ายตรวจสอบธุรกรรม'},
+    {k:'App',n:'App (App usage)',d:'โบนัสจากการใช้งานแอปในระบบนิเวศ Pi ซึ่งสะท้อนการมีส่วนร่วมจริง'},
+    {k:'Lockup',n:'Lockup',d:'โบนัสจากการล็อกเหรียญไว้ในระยะเวลาหนึ่ง ยิ่งล็อกนานยิ่งได้อัตราสูงขึ้นตามเงื่อนไขที่ประกาศ'}
+  ];
+  var fEl=$('#formula'),tBox=$('#termBox');
+  function showTerm(i){
+    var t=terms[i];
+    tBox.innerHTML='<h3>'+esc(t.n)+'</h3><p style="color:var(--muted)">'+esc(t.d)+'</p>';
+    [].forEach.call(fEl.querySelectorAll('button'),function(b){b.classList.toggle('on',+b.dataset.i===i);b.setAttribute('aria-pressed',+b.dataset.i===i)});
+  }
+  function btn(i){return '<button type="button" data-i="'+i+'" aria-pressed="false">'+terms[i].k+'</button>'}
+  fEl.innerHTML=btn(0)+' <span class="op">=</span> '+btn(1)+' <span class="op">&times; (</span>'+[2,3,4,5,6,7].map(btn).join(' <span class="op">+</span> ')+'<span class="op">)</span>';
+  fEl.addEventListener('click',function(e){var b=e.target.closest('button');if(b)showTerm(+b.dataset.i)});
+  showTerm(1);
+
+  /* Tokenomics */
+  var tok=[
+    {n:'ชุมชน',p:65,c:'#8b5cf6',d:'65% จัดสรรให้ชุมชน Pioneer ผ่านการขุดและรางวัลต่าง ๆ'},
+    {n:'ทีมงาน',p:20,c:'#f5c451',d:'20% สำหรับทีมผู้พัฒนาและที่ปรึกษา โดยมีเงื่อนไขการทยอยปลดล็อก'},
+    {n:'ระบบนิเวศ',p:10,c:'#c084fc',d:'10% สำหรับสนับสนุนนักพัฒนา แอป และการเติบโตของระบบนิเวศ'},
+    {n:'สภาพคล่อง',p:5,c:'#fb923c',d:'5% สำรองเพื่อสร้างสภาพคล่องในการซื้อขาย'}
+  ];
+  var lg=$('#legend'),ld=$('#legendD');
+  lg.innerHTML=tok.map(function(t,i){return '<li><button type="button" data-i="'+i+'" aria-pressed="false"><span class="sw" style="background:'+t.c+'"></span>'+esc(t.n)+'<em>'+t.p+'%</em></button></li>'}).join('');
+  function pickTok(i){
+    var t=tok[i];$('#dPct').textContent=t.p+'%';$('#dName').textContent=t.n;ld.textContent=t.d;
+    [].forEach.call(lg.querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',+b.dataset.i===i)});
+  }
+  lg.addEventListener('click',function(e){var b=e.target.closest('button');if(b)pickTok(+b.dataset.i)});
+  pickTok(0);
+
+  /* Timeline */
+  var tl={
+    '2019':[['เปิดตัวโครงการ','Pi Network เปิดตัวเวอร์ชันแรกบนมือถือ ให้ผู้ใช้ขุดผ่านแอป']],
+    '2020-2021':[['ขยายชุมชน','ผู้ใช้เพิ่มขึ้นอย่างรวดเร็วทั่วโลก ระบบ KYC เริ่มทดลองใช้งาน'],['Testnet','เปิดทดสอบเครือข่ายและเครื่องมือสำหรับนักพัฒนา']],
+    '2022-2024':[['Enclosed Mainnet','เปิดเมนเน็ตแบบปิด ผ่านไฟร์วอลล์ จำกัดการเชื่อมต่อกับภายนอก'],['KYC และการย้าย','ผู้ใช้ที่ผ่าน KYC ทยอยย้ายเหรียญเข้าสู่เมนเน็ต']],
+    '2025':[['Open Mainnet (ก.พ. 2025)','เปิดการเชื่อมต่อกับภายนอก เริ่มซื้อขายบนบางแพลตฟอร์ม'],['ATH ประมาณ $3','ราคาแตะจุดสูงสุดช่วงเปิดตัว ก่อนปรับลงต่อเนื่อง']],
+    '2026':[['Protocol v23 ถึง v28','การอัปเกรดโปรโตคอลต่อเนื่องเพื่อปรับปรุงความเสถียร ความปลอดภัย และรองรับการพัฒนาแอป'],['มุ่งสู่การใช้งานจริง','เน้นแอปและยูทิลิตี้ในระบบนิเวศ โปรดติดตามรายละเอียดจากประกาศทางการ']]
+  };
+  var yt=$('#yrTabs'),tb=$('#tlBody');
+  yt.innerHTML=Object.keys(tl).map(function(y,i){return '<button class="tab yr" role="tab" aria-selected="'+(i===4)+'" data-y="'+y+'">'+y+'</button>'}).join('');
+  function showYear(y){
+    [].forEach.call(yt.children,function(b){b.setAttribute('aria-selected',b.dataset.y===y)});
+    tb.innerHTML=tl[y].map(function(e){return '<div class="ev"><i></i><div><h4>'+esc(e[0])+'</h4><p>'+esc(e[1])+'</p></div></div>'}).join('');
+  }
+  yt.addEventListener('click',function(e){var b=e.target.closest('button');if(b)showYear(b.dataset.y)});
+  showYear('2026');
+
+  /* Ecosystem */
+  var eco=[
+    ['core','c1','Pi Browser','เบราว์เซอร์ทางการสำหรับเข้าใช้แอปในระบบนิเวศ Pi อย่างปลอดภัย'],
+    ['core','c2','Pi Wallet','กระเป๋าสำหรับรับ ส่ง และดูยอดเหรียญ ใช้ Passphrase 24 คำเป็นกุญแจ'],
+    ['core','c3','KYC','การยืนยันตัวตนเพื่อให้เหรียญย้ายเข้าสู่เมนเน็ตได้'],
+    ['community','c4','Fireside Forum','พื้นที่พูดคุยและฟังประกาศจากทีมโครงการและชุมชน'],
+    ['community','c5','Map of Pi','แผนที่ร้านค้าและธุรกิจที่รับ Pi'],
+    ['apps','c6','PCM','Pi Commerce Mall หรือช่องทางซื้อขายสินค้าด้วย Pi ในชุมชน'],
+    ['apps','c7','AI Apps และแอปอื่น ๆ','แอปกว่า 9,000 รายการ รวมถึงแอปที่ใช้ AI ตามที่ชุมชนรายงาน']
+  ];
+  var eg=$('#ecoGrid'),et=$('#ecoTabs');
+  function drawEco(f){
+    eg.innerHTML=eco.filter(function(x){return f==='all'||x[0]===f}).map(function(x){
+      return '<article class="glass eco"><span class="ico '+x[1]+'" aria-hidden="true"></span><div><h3>'+esc(x[2])+'</h3><p>'+esc(x[3])+'</p></div></article>'}).join('');
+  }
+  et.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    [].forEach.call(et.children,function(c){c.setAttribute('aria-selected',c===b)});drawEco(b.dataset.f)});
+  drawEco('all');
+
+  /* Checklist (no storage; session only) */
+  var chk=[
+    ['ติดตั้งแอป Pi จากช่องทางทางการ','ดาวน์โหลดจากสโตร์หรือเว็บทางการเท่านั้น'],
+    ['สมัครและยืนยันเบอร์/อีเมล','ใช้ข้อมูลจริงของคุณเอง'],
+    ['ตั้งค่า Pi Wallet','สร้างกระเป๋าและทำความเข้าใจ Passphrase'],
+    ['จด Passphrase 24 คำลงกระดาษ','เก็บแบบออฟไลน์ ไม่ถ่ายรูป ไม่ส่งใคร'],
+    ['ทำ KYC','ยืนยันตัวตนตามขั้นตอนในแอป'],
+    ['ตั้ง Security Circle','เลือกคนที่ไว้ใจได้จริง'],
+    ['ย้ายเข้าสู่ Mainnet','ทำตามขั้นตอนและเงื่อนไขที่แอปแสดง'],
+    ['ตรวจสอบธุรกรรมและลิงก์ก่อนกดเสมอ','ใช้เฉพาะ Pi Browser และโดเมนทางการ']
+  ];
+  var st=$('#steps');
+  st.innerHTML=chk.map(function(c,i){return '<li><label><input type="checkbox" data-i="'+i+'"><span class="bx" aria-hidden="true"></span><span class="tx"><b>'+esc(c[0])+'</b><small>'+esc(c[1])+'</small></span></label></li>'}).join('');
+  function upd(){
+    var n=st.querySelectorAll('input:checked').length;
+    $('#prog').textContent=n+' / 8';$('#barFill').style.width=(n/8*100)+'%';$('#barWrap').setAttribute('aria-valuenow',n);
+  }
+  st.addEventListener('change',upd);
+  $('#resetChk').addEventListener('click',function(){[].forEach.call(st.querySelectorAll('input'),function(i){i.checked=false});upd()});
+
+  /* Scam masked words */
+  var wd=$('#words'),h='';for(var i=1;i<=24;i++)h+='<span>'+i+'. ****</span>';wd.innerHTML=h;
+
+  /* FAQ */
+  var faq=[
+    ['SCP คืออะไร','Stellar Consensus Protocol เป็นกลไกฉันทามติแบบ Federated Byzantine Agreement ที่ Pi Network นำมาปรับใช้ ช่วยให้ยืนยันธุรกรรมได้โดยไม่ต้องใช้พลังประมวลผลสูงแบบ Proof of Work'],
+    ['ขุดผ่านมือถือกินแบตหรือไม่','ตามแนวคิดของโครงการ การขุดคือการกดยืนยันการมีส่วนร่วมในแอป จึงไม่ใช้พลังประมวลผลหนักเหมือนการขุดแบบเดิม'],
+    ['ต้องทำ KYC ไหม','ผู้ใช้ที่ต้องการย้ายเหรียญเข้าสู่เมนเน็ตต้องผ่านการยืนยันตัวตนตามเงื่อนไขที่แอปประกาศ'],
+    ['Enclosed กับ Open Mainnet ต่างกันอย่างไร','Enclosed Mainnet จำกัดการเชื่อมต่อกับภายนอกด้วยไฟร์วอลล์ ส่วน Open Mainnet (ก.พ. 2025) เปิดให้เชื่อมต่อกับเครือข่ายภายนอกได้'],
+    ['ราคาจะขึ้นไหม','ไม่มีใครรับประกันได้ ข้อมูลในหน้านี้ไม่ใช่คำแนะนำการลงทุน ควรตัดสินใจด้วยตนเองและยอมรับความเสี่ยง'],
+    ['มีคนขอ Passphrase ทำอย่างไร','ปฏิเสธทันที ไม่ว่าจะอ้างเป็นใคร ทีมงานที่แท้จริงไม่ขอรหัสนี้ และให้รายงานบัญชีนั้น'],
+    ['ตรวจสอบข่าวทางการได้ที่ไหน','ติดตามประกาศผ่านแอป Pi และช่องทางทางการของ Pi Core Team เท่านั้น เว็บนี้เป็นเว็บชุมชน']
+  ];
+  $('#faqList').innerHTML=faq.map(function(f,i){return '<details'+(i===0?' open':'')+'><summary>'+esc(f[0])+'</summary><div>'+esc(f[1])+'</div></details>'}).join('');
+
+  /* Nav highlight */
+  var links=[].slice.call(document.querySelectorAll('.nav a.link'));
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id)})}})},{rootMargin:'-40% 0px -55% 0px'});
+    links.forEach(function(l){var s=document.querySelector(l.getAttribute('href'));if(s)io.observe(s)});
+  }
+})();
+</script>
+</body>
+</html>

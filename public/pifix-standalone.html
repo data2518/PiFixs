@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>PiFix — ผู้ช่วยตอบคำถาม Pi Network</title>
+<meta name="description" content="PiFix แชทบอทตอบคำถามเกี่ยวกับ Pi Network ภาษาไทย" />
+<meta name="theme-color" content="#6E3F8F" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --app-header: #6E3F8F;
+    --grad-start: #5B0FA8;
+    --grad-end: #8B2FD0;
+    --bg: #F6F2FD;
+    --card: #FFFFFF;
+    --card-shadow: rgba(91, 15, 168, 0.12);
+    --icon-box: #EFE3F7;
+    --icon-fg: #5B0FA8;
+    --text: #1E1530;
+    --text-muted: #7A6B8E;
+    --gold: #F5A623;
+    --border: rgba(91, 15, 168, 0.1);
+    --bubble-bot: #FFFFFF;
+    --bubble-user-start: #5B0FA8;
+    --bubble-user-end: #8B2FD0;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #170F24;
+      --card: #241838;
+      --card-shadow: rgba(0, 0, 0, 0.4);
+      --icon-box: #341F4F;
+      --icon-fg: #C79BEF;
+      --text: #F2EAFB;
+      --text-muted: #AD9BC7;
+      --border: rgba(255, 255, 255, 0.08);
+      --bubble-bot: #241838;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Prompt", "Noto Sans Thai", -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 440px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ---------- Header ---------- */
+  header.app-header {
+    background: var(--app-header);
+    background-image: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+    padding: 14px 16px calc(14px + env(safe-area-inset-top, 0px));
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .header-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .header-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .header-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .header-text .title {
+    font-weight: 700;
+    font-size: 17px;
+    color: #fff;
+    line-height: 1.2;
+  }
+
+  .header-text .subtitle {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ADE80;
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+    animation: pulse-dot 2s infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes pulse-dot {
+    0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55); }
+    70% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  }
+
+  .header-reset {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: none;
+    background: rgba(255, 255, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+
+  .header-reset:active {
+    transform: scale(0.9);
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .header-reset svg {
+    width: 18px;
+    height: 18px;
+    stroke: #fff;
+  }
+
+  /* ---------- Scroll area ---------- */
+  main {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ---------- Hero card ---------- */
+  .hero-card {
+    background-image: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+    border-radius: 20px;
+    padding: 20px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 14px 28px -10px var(--card-shadow);
+    flex-shrink: 0;
+  }
+
+  .hero-card::before {
+    content: "";
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    top: -60px;
+    right: -50px;
+  }
+
+  .hero-card::after {
+    content: "";
+    position: absolute;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.07);
+    bottom: -30px;
+    left: -20px;
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-coin {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+
+  .hero-title {
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  .hero-sub {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.82);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+
+  .hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-chip {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.12s ease;
+    font-family: inherit;
+  }
+
+  .hero-chip:active {
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  /* ---------- Quick action grid ---------- */
+  .section-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 0 2px;
+  }
+
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .quick-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 18px -8px var(--card-shadow);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    text-align: right;
+    font-family: inherit;
+  }
+
+  .quick-card:active {
+    transform: scale(0.96);
+  }
+
+  .quick-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--icon-box);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .quick-icon svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--icon-fg);
+  }
+
+  .quick-card span {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  /* ---------- Chat messages ---------- */
+  #chat-log {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .msg-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    animation: msg-in 0.25s ease;
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-row.user {
+    flex-direction: row-reverse;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .avatar.bot {
+    background: var(--icon-box);
+    color: var(--icon-fg);
+  }
+
+  .avatar.user {
+    background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+    color: #fff;
+  }
+
+  .bubble {
+    max-width: 76%;
+    padding: 11px 14px;
+    border-radius: 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .msg-row.bot .bubble {
+    background: var(--bubble-bot);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 5px;
+    box-shadow: 0 6px 14px -8px var(--card-shadow);
+  }
+
+  .msg-row.user .bubble {
+    background-image: linear-gradient(135deg, var(--bubble-user-start), var(--bubble-user-end));
+    color: #fff;
+    border-bottom-right-radius: 5px;
+  }
+
+  .bubble a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .typing-bubble {
+    display: flex;
+    gap: 4px;
+    padding: 13px 16px;
+  }
+
+  .typing-bubble span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--icon-fg);
+    opacity: 0.5;
+    animation: typing-bounce 1.1s infinite ease-in-out;
+  }
+
+  .typing-bubble span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-bubble span:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes typing-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  .suggest-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding-right: 36px;
+  }
+
+  .suggest-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--icon-fg);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 10px -6px var(--card-shadow);
+    transition: transform 0.12s ease;
+  }
+
+  .suggest-chip:active {
+    transform: scale(0.94);
+  }
+
+  /* ---------- Input bar ---------- */
+  .input-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  .input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border-radius: 999px;
+    padding: 4px 6px 4px 16px;
+    border: 1px solid var(--border);
+  }
+
+  #msg-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    padding: 10px 4px;
+    min-width: 0;
+  }
+
+  #msg-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .mic-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .mic-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke: var(--text-muted);
+  }
+
+  .send-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background-image: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 8px 16px -6px var(--card-shadow);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+
+  .send-btn:active {
+    transform: scale(0.9);
+    filter: brightness(0.95);
+  }
+
+  .send-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .send-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: #fff;
+  }
+
+  main::-webkit-scrollbar {
+    width: 0px;
+  }
+
+  .disclaimer {
+    text-align: center;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    padding: 2px 20px 4px;
+  }
+
+  /* ---------- Category sheet ---------- */
+  .sheet-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 8, 24, 0.5);
+    z-index: 50;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .sheet-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sheet-panel {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border-radius: 22px 22px 0 0;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    transform: translateY(100%);
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    box-shadow: 0 -16px 36px -14px var(--card-shadow);
+    max-height: 74vh;
+    overflow-y: auto;
+  }
+
+  .sheet-overlay.open .sheet-panel {
+    transform: translateY(0);
+  }
+
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border);
+    margin: 0 auto 14px;
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .sheet-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  .sheet-title .quick-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sheet-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s ease;
+  }
+
+  .sheet-close:active {
+    transform: scale(0.9);
+  }
+
+  .sheet-close svg {
+    width: 16px;
+    height: 16px;
+    stroke: var(--text-muted);
+  }
+
+  .sheet-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sheet-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    cursor: pointer;
+    text-align: right;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    transition: transform 0.12s ease;
+  }
+
+  .sheet-item:active {
+    transform: scale(0.97);
+  }
+
+  .sheet-item svg {
+    width: 16px;
+    height: 16px;
+    stroke: var(--text-muted);
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="app-header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a7 7 0 0 0-7 7c0 4 3 6 3 10h8c0-4 3-6 3-10a7 7 0 0 0-7-7Z"></path>
+        <path d="M9 21h6"></path>
+      </svg>
+    </div>
+    <div class="header-text">
+      <div class="title">PiFix</div>
+      <div class="subtitle"><span class="status-dot"></span>ผู้ช่วยตอบคำถาม Pi Network</div>
+    </div>
+    <button class="header-reset" id="reset-btn" aria-label="เริ่มแชทใหม่" title="เริ่มแชทใหม่">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+        <path d="M3 4v5h5"></path>
+      </svg>
+    </button>
+  </header>
+
+  <main id="main-scroll">
+
+    <div class="hero-card" id="hero-card">
+      <div class="hero-top">
+        <div class="hero-coin">π</div>
+        <div>
+          <div class="hero-title">สวัสดี! ฉันคือ PiFix 👋</div>
+          <div class="hero-sub">ถามอะไรเกี่ยวกับ Pi Network ได้เลย เช่น การขุด, KYC, กระเป๋าเงิน, Mainnet</div>
+        </div>
+      </div>
+      <div class="hero-chips">
+        <button class="hero-chip" data-q="Pi Network คืออะไร">Pi Network คืออะไร</button>
+        <button class="hero-chip" data-q="วิธีขุด Pi ทำยังไง">วิธีขุด Pi</button>
+        <button class="hero-chip" data-q="KYC คืออะไร ต้องทำไหม">KYC คืออะไร</button>
+      </div>
+    </div>
+
+    <div class="section-label">หมวดหมู่คำถาม</div>
+    <div class="quick-grid" id="quick-grid"></div>
+
+    <div class="section-label">แชทกับ PiFix</div>
+    <div id="chat-log"></div>
+
+  </main>
+
+  <div class="input-bar">
+    <div class="input-wrap">
+      <input id="msg-input" type="text" placeholder="พิมพ์คำถามเกี่ยวกับ Pi Network..." autocomplete="off" />
+    </div>
+    <button class="send-btn" id="send-btn" aria-label="ส่งข้อความ">
+      <svg viewBox="0 0 24 24"><path d="M3 11.5 20.5 3l-5.2 18-4.6-6.7L3 11.5Z"></path></svg>
+    </button>
+  </div>
+  <div class="disclaimer">PiFix ให้ข้อมูลทั่วไปเพื่อการศึกษา ไม่ใช่คำแนะนำทางการเงิน</div>
+
+  <div class="sheet-overlay" id="sheet-overlay">
+    <div class="sheet-panel" id="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title" id="sheet-title"></div>
+        <button class="sheet-close" id="sheet-close" aria-label="ปิด">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="sheet-list" id="sheet-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ICONS = {
+    pickaxe: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2 22 9.5l-2 2-7.5-7.5Z"></path><path d="M12 8 3 17l-1 4 4-1 9-9Z"></path></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path><path d="m9 12 2 2 4-4"></path></svg>',
+    wallet: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20"></path><circle cx="16" cy="14.5" r="1.3"></circle></svg>',
+    node: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"></rect><rect x="3" y="14" width="18" height="6" rx="1.5"></rect><circle cx="7" cy="7" r="0.8" fill="currentColor"></circle><circle cx="7" cy="17" r="0.8" fill="currentColor"></circle></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z"></path></svg>',
+    shop: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 4.5 4h15L21 9"></path><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"></path><path d="M9 13a3 3 0 0 0 6 0"></path></svg>',
+    rocket: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path></svg>',
+    cpu: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"></path></svg>',
+    coins: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path></svg>',
+    briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>',
+    news: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13v-2Z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 1 1 5.83 1c0 2-3 2.5-3 4.5"></path><path d="M12 17h.01"></path></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>'
+  };
+
+  var CATEGORIES = [
+    {
+      id: "getting-started",
+      icon: "rocket",
+      label: "เริ่มต้นใช้งาน",
+      topics: [
+        { label: "Pi คืออะไร", q: "Pi Network คืออะไร" },
+        { label: "ขุดยังไง", q: "วิธีขุด Pi ทำยังไง" },
+        { label: "KYC + Migration", q: "KYC และการ Migrate Pi คืออะไร" }
+      ]
+    },
+    {
+      id: "technical",
+      icon: "cpu",
+      label: "เทคนิค",
+      topics: [
+        { label: "Blockchain", q: "Pi Blockchain คืออะไร" },
+        { label: "Protocol 27/28", q: "Protocol 27/28 คืออะไร" },
+        { label: "SCP / Consensus", q: "SCP และ Consensus คืออะไร" },
+        { label: "Node System", q: "Pi Node คืออะไร" }
+      ]
+    },
+    {
+      id: "economy",
+      icon: "coins",
+      label: "เศรษฐกิจ",
+      topics: [
+        { label: "Tokenomics", q: "Tokenomics ของ Pi คืออะไร" },
+        { label: "DEX + AMM", q: "Pi DEX และ AMM คืออะไร" },
+        { label: "Launchpad", q: "Pi Launchpad คืออะไร" },
+        { label: "OpenPay + OUSD", q: "OpenPay และ OUSD คืออะไร" }
+      ]
+    },
+    {
+      id: "business",
+      icon: "briefcase",
+      label: "ธุรกิจ",
+      topics: [
+        { label: "KYB Process", q: "KYB คืออะไร ต้องทำยังไง" },
+        { label: "Developer Tools", q: "Pi Developer Tools มีอะไรบ้าง" },
+        { label: "Partnerships", q: "Pi Network มีพาร์ทเนอร์ใครบ้าง" }
+      ]
+    },
+    {
+      id: "safety",
+      icon: "shield",
+      label: "ความปลอดภัย",
+      topics: [
+        { label: "Scam Patterns", q: "รูปแบบการหลอกลวงเกี่ยวกับ Pi มีอะไรบ้าง" },
+        { label: "GCV Debunk", q: "GCV คืออะไร จริงไหม" },
+        { label: "IOU Explanation", q: "IOU คืออะไร" },
+        { label: "Official Sources", q: "แหล่งข้อมูลที่เป็นทางการของ Pi Network คืออะไร" }
+      ]
+    },
+    {
+      id: "news",
+      icon: "news",
+      label: "ข่าวสาร",
+      topics: [
+        { label: "Latest Updates", q: "อัปเดตล่าสุดของ Pi Network" },
+        { label: "Protocol Updates", q: "อัปเดต Protocol ล่าสุด" },
+        { label: "Partnership News", q: "ข่าวพาร์ทเนอร์ล่าสุด" }
+      ]
+    },
+    {
+      id: "faq",
+      icon: "help",
+      label: "คำถามทั่วไป",
+      topics: [
+        { label: "Common Questions", q: "คำถามที่พบบ่อยเกี่ยวกับ Pi Network" },
+        { label: "KYC Issues", q: "KYC ไม่ผ่าน ทำไงดี" },
+        { label: "Migration Help", q: "Migration ของฉันค้าง ทำไงดี" }
+      ]
+    }
+  ];
+
+  var FAQ = [
+    {
+      kw: ["ขุด pi", "mining", "วิธีขุด", "ขุดยังไง", "ขุดทำไง"],
+      a: "วิธีขุด Pi ง่าย ๆ:\n1. เปิดแอป Pi Network\n2. แตะปุ่มสายฟ้า ⚡ เพื่อเริ่มรอบขุด 24 ชั่วโมง\n3. กลับมาแตะใหม่ทุกวันเพื่อให้ขุดต่อเนื่อง\n4. เพิ่มเรทขุดได้ด้วยการชวนเพื่อน (Referral) หรือเข้า Security Circle\n\nการขุดไม่กินแบตและไม่ต้องเปิดแอปทิ้งไว้ตลอดเวลา ⛏️"
+    },
+    {
+      kw: ["kyc ไม่ผ่าน", "kyc ติด", "kyc ค้าง", "kyc ไม่สำเร็จ"],
+      a: "ถ้า KYC ไม่ผ่านหรือค้างนาน ลองเช็ค:\n1. ถ่ายรูปบัตร/พาสปอร์ตให้ชัด ไม่สะท้อนแสง\n2. ทำ Video KYC ในที่มีแสงสว่างเพียงพอ หน้าตรงกล้อง\n3. ตรวจสอบว่าชื่อ-นามสกุลในแอปตรงกับเอกสารจริง\n4. รอคิวตรวจสอบ ซึ่งอาจใช้เวลาหลายวัน-หลายสัปดาห์\n\nหากค้างนานผิดปกติ ให้ติดตามผ่านช่องทางซัพพอร์ตในแอปอย่างเป็นทางการเท่านั้น 🪪"
+    },
+    {
+      kw: ["migration ค้าง", "ย้าย pi ไม่ได้", "โยก pi ไม่ได้", "ของฉันค้าง"],
+      a: "ถ้า Migration (การโยก Pi จาก Checkpoint ไปกระเป๋า Mainnet) ค้าง ให้ตรวจสอบ:\n1. KYC ผ่านแล้วหรือยัง\n2. ทำ Mainnet Checklist ในแอปครบทุกข้อหรือไม่\n3. บัญชีไม่ได้ถูกระบุว่าผิดกฎเครือข่าย (เช่น บัญชีซ้ำ)\n\nถ้าครบทุกข้อแล้วแต่ยังค้าง ให้รอคิวประมวลผลของระบบหรือติดต่อซัพพอร์ตในแอปโดยตรง ⏳"
+    },
+    {
+      kw: ["kyc และการ migrate", "migrate pi คืออะไร"],
+      a: "KYC คือการยืนยันตัวตนว่าเป็นคนจริง ส่วน Migration คือขั้นตอนโยกยอด Pi ที่ขุดได้จาก Testnet/Checkpoint เข้าสู่กระเป๋า Mainnet จริง ต้องทำ KYC ผ่านก่อน และทำตาม Mainnet Checklist ในแอปให้ครบ จึงจะโยกยอดได้ 🔄"
+    },
+    {
+      kw: ["kyb"],
+      a: "KYB (Know Your Business) คือการยืนยันตัวตนสำหรับธุรกิจ/นิติบุคคลที่ต้องการเข้าร่วม Pi Ecosystem อย่างเป็นทางการ เช่น เปิดร้านรับ Pi หรือสร้างแอปบน Pi Network ต้องเตรียมเอกสารจดทะเบียนธุรกิจประกอบการยืนยัน 🏢"
+    },
+    {
+      kw: ["คำถามที่พบบ่อย"],
+      a: "คำถามที่ Pioneer ถามบ่อยที่สุดคือเรื่องการขุด, KYC, กระเป๋าเงิน, Mainnet และการระวังมิจฉาชีพ ลองเลือกหมวดจากเมนูด้านบนได้เลยค่ะ หรือพิมพ์คำถามตรง ๆ ก็ได้ 😊"
+    },
+    {
+      kw: ["blockchain", "บล็อกเชน"],
+      a: "Pi มี Blockchain ของตัวเองที่พัฒนาอยู่บนพื้นฐานของ Stellar Consensus Protocol (SCP) ออกแบบมาให้ประหยัดพลังงาน ไม่ต้องขุดแบบ Proof-of-Work เหมือนบิตคอยน์ และรองรับการสร้างแอปกระจายศูนย์ (dApp) ผ่าน Pi App Platform ⛓️"
+    },
+    {
+      kw: ["protocol 27/28", "protocol 27", "protocol 28"],
+      a: "Protocol 27/28 หมายถึงเวอร์ชันอัปเดตของกฎเครือข่าย Pi ที่ทีม Pi Core Team ออกมาปรับปรุงเรื่อย ๆ เช่น กฎการยืนยันตัวตน การเชื่อมต่อ Node หรือนโยบายกระเป๋าเงิน รายละเอียดของแต่ละ Protocol จะประกาศผ่านแอปหรือเว็บไซต์ทางการเท่านั้น ควรติดตามจากแหล่งทางการเพื่อความถูกต้อง 📄"
+    },
+    {
+      kw: ["scp", "consensus", "คอนเซนซัส"],
+      a: "SCP (Stellar Consensus Protocol) คือกลไกที่ Node ต่าง ๆ ใช้ตกลงกันว่าธุรกรรมไหนถูกต้อง โดยไม่ต้องแข่งขันประมวลผลแบบ Proof-of-Work ทำให้ประหยัดพลังงานกว่าบิตคอยน์มาก และเป็นหัวใจของความปลอดภัยเครือข่าย Pi 🔗"
+    },
+    {
+      kw: ["node"],
+      a: "Pi Node คือโปรแกรมที่รันบนคอมพิวเตอร์เพื่อช่วยตรวจสอบธุรกรรมและรักษาความปลอดภัยของเครือข่าย Pi คล้ายกับโหนดใน Blockchain ทั่วไป ผู้ใช้ที่รัน Node สม่ำเสมอจะได้โบนัสเรทขุดเพิ่ม 🖥️"
+    },
+    {
+      kw: ["tokenomics"],
+      a: "Tokenomics ของ Pi กำหนดเพดานจำนวนเหรียญรวม อัตราการแจกจากการขุดที่ลดลงเรื่อย ๆ ตามจำนวนผู้ใช้ (คล้าย Halving) และสัดส่วนที่จัดสรรให้ทีมพัฒนา มูลนิธิ Pi และ Ecosystem รายละเอียดตัวเลขที่แน่นอนควรอ้างอิงจาก Pi Network White Paper ฉบับทางการ 📊"
+    },
+    {
+      kw: ["dex", "amm"],
+      a: "Pi มีแผนรองรับ DEX (ตลาดแลกเปลี่ยนแบบกระจายศูนย์) ซึ่งอาจใช้กลไก AMM (Automated Market Maker) จับคู่ซื้อขายอัตโนมัติโดยไม่ต้องมีคนกลาง ฟีเจอร์เหล่านี้จะเปิดใช้งานเต็มรูปแบบเมื่อ Open Network พร้อม ควรติดตามประกาศทางการก่อนใช้งานจริง 🔁"
+    },
+    {
+      kw: ["launchpad"],
+      a: "Pi Launchpad คือโครงการสนับสนุนให้นักพัฒนาสร้างแอปและธุรกิจบน Pi Ecosystem เช่น คำปรึกษา ทรัพยากร หรือโอกาสเข้าถึงผู้ใช้ Pi จำนวนมาก เหมาะสำหรับทีมที่ต้องการสร้างผลิตภัณฑ์รองรับการใช้ Pi จริง 🚀"
+    },
+    {
+      kw: ["openpay", "ousd"],
+      a: "OpenPay คือระบบที่ให้แอปในระบบนิเวศ Pi รับ Pi เป็นค่าสินค้า/บริการได้สะดวกขึ้น ส่วน OUSD ที่บางคนพูดถึงยังไม่มีการยืนยันอย่างเป็นทางการจากทีม Pi Core ควรตรวจสอบจากเว็บไซต์/แอปทางการก่อนเชื่อข้อมูลนี้ 💳"
+    },
+    {
+      kw: ["developer tools", "นักพัฒนา"],
+      a: "Pi Network มี Pi App Platform และ Pi SDK ให้นักพัฒนาสร้างแอปที่เชื่อมกับ Pi Wallet ได้ เช่น ล็อกอินด้วย Pi และรับชำระเงินด้วย Pi ดูเอกสารและตัวอย่างโค้ดได้ที่ Pi Developer Portal อย่างเป็นทางการ 👨‍💻"
+    },
+    {
+      kw: ["พาร์ทเนอร์ใครบ้าง", "partnership"],
+      a: "Pi Network ร่วมมือกับพาร์ทเนอร์หลากหลายวงการเพื่อขยาย Ecosystem เช่น ร้านค้า แพลตฟอร์มอีคอมเมิร์ซ และผู้ให้บริการ KYC ควรตรวจสอบรายชื่อพาร์ทเนอร์ที่ยืนยันแล้วผ่านประกาศทางการของ Pi เท่านั้น เพราะมีผู้แอบอ้างเป็นพาร์ทเนอร์ปลอมอยู่บ่อย ๆ 🤝"
+    },
+    {
+      kw: ["wallet", "กระเป๋า"],
+      a: "Pi Wallet คือกระเป๋าเงินดิจิทัลในแอป Pi Network ใช้เก็บ รับ และส่ง Pi ระหว่างผู้ใช้ รองรับการแลกเปลี่ยนกับ Mainnet หลัง KYC ผ่านแล้ว อยู่ในเมนู \"Wallet\" ของแอปหลัก 👛"
+    },
+    {
+      kw: ["mainnet"],
+      a: "Mainnet คือเครือข่าย Blockchain จริงของ Pi ที่แยกออกจากช่วงทดสอบ (Testnet) เมื่อ Pi อยู่บน Mainnet แล้วจะสามารถโยกออกจากกระเป๋าแอปไปใช้นอกระบบปิดได้ (Open Network) ตามเงื่อนไขที่ทีม Pi Core กำหนด 🚀"
+    },
+    {
+      kw: ["referral", "ชวนเพื่อน", "แนะนำเพื่อน"],
+      a: "Referral คือการชวนเพื่อนมาสมัคร Pi Network ผ่านรหัสเชิญของคุณ เมื่อเพื่อนขุด Pi คุณจะได้โบนัสเรทขุดเพิ่มในฐานะทีม ยิ่งทีมใหญ่และ active เรทขุดก็ยิ่งสูงขึ้น 👥"
+    },
+    {
+      kw: ["ซื้อของ", "ใช้ pi", "ร้านค้า", "ecosystem", "แอปใน pi"],
+      a: "Pi Ecosystem คือกลุ่มแอปและร้านค้าที่พัฒนาขึ้นมารองรับการใช้ Pi จริง เช่น ร้านอาหาร ร้านออนไลน์ หรือแอปบริการต่าง ๆ ที่เปิดรับ Pi เป็นช่องทางชำระเงิน ค้นหาได้ในส่วน \"Pi Apps\" หรือ \"Brainstorm\" ของแอปหลัก 🛍️"
+    },
+    {
+      kw: ["รูปแบบการหลอกลวง"],
+      a: "รูปแบบการหลอกลวงที่พบบ่อย:\n1. อ้างว่าช่วย \"เร่ง KYC\" โดยขอ Passphrase\n2. หลอกซื้อขาย Pi ราคาสูงผิดปกติก่อน Mainnet เต็มรูปแบบ\n3. แอปปลอมที่อ้างเป็น Pi Wallet\n4. ข้อเสนอลงทุน Pi ที่สัญญาผลตอบแทนแน่นอน\n\nไม่มีใครควรขอ Passphrase ของคุณเด็ดขาด 🚨"
+    },
+    {
+      kw: ["gcv"],
+      a: "GCV (Global Consensus Value) ไม่ใช่ตัวเลขที่ทีม Pi Core Team ประกาศหรือรับรองอย่างเป็นทางการ ข้อมูลที่อ้างว่า Pi มีมูลค่า GCV คงที่ระดับหลายร้อยดอลลาร์เป็น \"ความเชื่อ\" ในชุมชนที่ยังไม่มีหลักฐานทางการรองรับ ควรระมัดระวังผู้ที่ใช้ตัวเลขนี้มาชักชวนซื้อขายหรือลงทุน ⚠️"
+    },
+    {
+      kw: ["iou"],
+      a: "IOU (I Owe You) คือการซื้อขาย Pi แบบ \"สัญญาล่วงหน้า\" ก่อนที่จะโยกออกมาเป็น Pi จริงได้ทั้งหมด ผู้ขายเพียงสัญญาว่าจะส่ง Pi ให้ในอนาคต ซึ่งมีความเสี่ยงสูงมากเพราะไม่มีการค้ำประกันจากทีม Pi Core และอาจไม่ได้รับ Pi จริงเลยก็ได้ 📝"
+    },
+    {
+      kw: ["แหล่งข้อมูลที่เป็นทางการ", "official source"],
+      a: "แหล่งข้อมูลที่ควรเชื่อถือคือแอป Pi Network, เว็บไซต์ minepi.com และบัญชี Pi Core Team ที่ยืนยันแล้วเท่านั้น หลีกเลี่ยงการเชื่อข่าวจากกลุ่มโซเชียล/ไลน์/ยูทูบที่ไม่สามารถตรวจสอบแหล่งที่มาได้ 🔎"
+    },
+    {
+      kw: ["อัปเดตล่าสุดของ pi network"],
+      a: "สำหรับอัปเดตล่าสุดของ Pi Network ควรติดตามผ่านประกาศในแอป Pi Network โดยตรง หรือเว็บไซต์ทางการ minepi.com เนื่องจาก PiFix เป็นข้อมูลทั่วไปที่อาจไม่ได้อัปเดตแบบเรียลไทม์ 📰"
+    },
+    {
+      kw: ["อัปเดต protocol ล่าสุด"],
+      a: "การอัปเดต Protocol ของ Pi มักเกี่ยวกับกฎเครือข่าย ความปลอดภัย หรือนโยบาย KYC/Node รายละเอียดเวอร์ชันล่าสุดจะประกาศผ่านแอปหรือเว็บไซต์ทางการ ควรอ่านประกาศฉบับเต็มก่อนทำตามขั้นตอนใด ๆ ที่เปลี่ยนไป 🔧"
+    },
+    {
+      kw: ["ข่าวพาร์ทเนอร์ล่าสุด"],
+      a: "ข่าวพาร์ทเนอร์ใหม่ ๆ ของ Pi Network จะประกาศผ่านช่องทางทางการเท่านั้น แนะนำให้ตรวจสอบซ้ำก่อนเชื่อว่าร้านค้าหรือแพลตฟอร์มใดเป็นพาร์ทเนอร์จริงของ Pi เพราะมีการแอบอ้างปลอมอยู่เสมอ 📢"
+    },
+    {
+      kw: ["ราคา", "มูลค่า", "price", "เท่าไหร่"],
+      a: "ราคา Pi อย่างเป็นทางการยังไม่ถูกกำหนดจนกว่าจะเปิด Open Network เต็มรูปแบบ ราคาที่เห็นตามแพลตฟอร์มแลกเปลี่ยนบางแห่งเป็นมูลค่าที่ตลาดประเมินเองและมีความเสี่ยงสูง ควรศึกษาให้รอบคอบก่อนทำธุรกรรมใด ๆ ⚠️"
+    },
+    {
+      kw: ["pi network คือ", "pi network เป็นอะไร"],
+      a: "Pi Network เป็นโครงการคริปโทเคอร์เรนซีที่ให้ผู้ใช้ทั่วไป \"ขุด\" เหรียญ Pi (π) ผ่านแอปมือถือได้โดยไม่ต้องใช้พลังประมวลผลสูงหรือกินแบตเตอรี่มาก ต่างจากบิตคอยน์ที่ต้องใช้เครื่องขุดเฉพาะทาง เป้าหมายคือทำให้คริปโทเข้าถึงได้ง่ายสำหรับคนทั่วไป 🌐"
+    },
+    {
+      kw: ["หลอก", "scam", "ปลอดภัย", "ไว้ใจ"],
+      a: "ข้อควรระวัง: อย่าให้ Passphrase หรือรหัสผ่านกับใครเด็ดขาด ไม่มีทีม Pi Core ใดขอข้อมูลนี้ และควรดาวน์โหลดแอปจาก App Store / Google Play อย่างเป็นทางการเท่านั้น หากมีคนทักมาขอโยก Pi หรือลงทุนด่วน ให้สงสัยไว้ก่อนว่าอาจเป็นมิจฉาชีพ 🚫"
+    }
+  ];
+
+  var FALLBACKS = [
+    "ขอโทษด้วยค่ะ/ครับ ตอนนี้ PiFix ยังไม่มีข้อมูลเรื่องนี้โดยตรง ลองถามเกี่ยวกับการขุด, KYC, Wallet, Mainnet หรือ Node ดูได้นะคะ 🙏",
+    "อืม เรื่องนี้ PiFix ยังไม่แน่ใจค่ะ ลองเลือกจากคำถามที่พบบ่อยด้านบน หรือถามให้เจาะจงกว่านี้ได้ไหมคะ?"
+  ];
+
+  var chatLog = document.getElementById("chat-log");
+  var mainScroll = document.getElementById("main-scroll");
+  var input = document.getElementById("msg-input");
+  var sendBtn = document.getElementById("send-btn");
+  var resetBtn = document.getElementById("reset-btn");
+  var quickGrid = document.getElementById("quick-grid");
+  var sheetOverlay = document.getElementById("sheet-overlay");
+  var sheetTitle = document.getElementById("sheet-title");
+  var sheetList = document.getElementById("sheet-list");
+  var sheetClose = document.getElementById("sheet-close");
+
+  function buildQuickGrid() {
+    quickGrid.innerHTML = "";
+    CATEGORIES.forEach(function (cat) {
+      var btn = document.createElement("button");
+      btn.className = "quick-card";
+      btn.innerHTML =
+        '<span class="quick-icon">' + ICONS[cat.icon] + "</span><span>" + cat.label + "</span>";
+      btn.addEventListener("click", function () {
+        openSheet(cat);
+      });
+      quickGrid.appendChild(btn);
+    });
+  }
+
+  function openSheet(cat) {
+    sheetTitle.innerHTML =
+      '<span class="quick-icon">' + ICONS[cat.icon] + "</span><span>" + cat.label + "</span>";
+    sheetList.innerHTML = "";
+    cat.topics.forEach(function (topic) {
+      var item = document.createElement("button");
+      item.className = "sheet-item";
+      item.innerHTML = "<span>" + topic.label + "</span>" + ICONS.chevron;
+      item.addEventListener("click", function () {
+        closeSheet();
+        sendMessage(topic.q);
+      });
+      sheetList.appendChild(item);
+    });
+    sheetOverlay.classList.add("open");
+  }
+
+  function closeSheet() {
+    sheetOverlay.classList.remove("open");
+  }
+
+  sheetClose.addEventListener("click", closeSheet);
+  sheetOverlay.addEventListener("click", function (e) {
+    if (e.target === sheetOverlay) closeSheet();
+  });
+
+  function scrollToBottom() {
+    requestAnimationFrame(function () {
+      mainScroll.scrollTop = mainScroll.scrollHeight;
+    });
+  }
+
+  function addMessage(role, text, suggestions) {
+    var row = document.createElement("div");
+    row.className = "msg-row " + role;
+
+    var avatar = document.createElement("div");
+    avatar.className = "avatar " + role;
+    avatar.textContent = role === "bot" ? "π" : "คุณ".slice(0, 1);
+    row.appendChild(avatar);
+
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    row.appendChild(bubble);
+
+    chatLog.appendChild(row);
+
+    if (suggestions && suggestions.length) {
+      var suggestRow = document.createElement("div");
+      suggestRow.className = "suggest-row";
+      suggestions.forEach(function (s) {
+        var chip = document.createElement("button");
+        chip.className = "suggest-chip";
+        chip.textContent = s;
+        chip.addEventListener("click", function () {
+          sendMessage(s);
+        });
+        suggestRow.appendChild(chip);
+      });
+      chatLog.appendChild(suggestRow);
+    }
+
+    scrollToBottom();
+  }
+
+  function showTyping() {
+    var row = document.createElement("div");
+    row.className = "msg-row bot";
+    row.id = "typing-row";
+
+    var avatar = document.createElement("div");
+    avatar.className = "avatar bot";
+    avatar.textContent = "π";
+    row.appendChild(avatar);
+
+    var bubble = document.createElement("div");
+    bubble.className = "bubble typing-bubble";
+    bubble.innerHTML = "<span></span><span></span><span></span>";
+    row.appendChild(bubble);
+
+    chatLog.appendChild(row);
+    scrollToBottom();
+  }
+
+  function hideTyping() {
+    var row = document.getElementById("typing-row");
+    if (row) row.remove();
+  }
+
+  function findAnswer(text) {
+    var normalized = text.toLowerCase();
+    for (var i = 0; i < FAQ.length; i++) {
+      var entry = FAQ[i];
+      for (var j = 0; j < entry.kw.length; j++) {
+        if (normalized.indexOf(entry.kw[j]) !== -1) {
+          return entry.a;
+        }
+      }
+    }
+    return FALLBACKS[Math.floor(Math.random() * FALLBACKS.length)];
+  }
+
+  function sendMessage(text) {
+    text = (text || "").trim();
+    if (!text) return;
+
+    addMessage("user", text);
+    input.value = "";
+    sendBtn.disabled = true;
+
+    showTyping();
+
+    var delay = 500 + Math.random() * 500;
+    setTimeout(function () {
+      hideTyping();
+      var answer = findAnswer(text);
+      var followUps = ["Pi Network คืออะไร", "KYC คืออะไร", "Mainnet คืออะไร"];
+      addMessage("bot", answer, followUps.filter(function (f) {
+        return f.toLowerCase() !== text.toLowerCase();
+      }).slice(0, 2));
+      sendBtn.disabled = false;
+    }, delay);
+  }
+
+  sendBtn.addEventListener("click", function () {
+    sendMessage(input.value);
+  });
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.nativeEvent?.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      sendMessage(input.value);
+    }
+  });
+
+  document.querySelectorAll(".hero-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      sendMessage(chip.getAttribute("data-q"));
+    });
+  });
+
+  resetBtn.addEventListener("click", function () {
+    chatLog.innerHTML = "";
+    addMessage("bot", "เริ่มแชทใหม่แล้วค่ะ 😊 มีอะไรให้ PiFix ช่วยเกี่ยวกับ Pi Network ไหมคะ?");
+  });
+
+  buildQuickGrid();
+  addMessage(
+    "bot",
+    "สวัสดีค่ะ/ครับ! PiFix พร้อมตอบคำถามเกี่ยวกับ Pi Network แล้วนะคะ ลองเลือกคำถามด้านบน หรือพิมพ์คำถามของคุณได้เลยค่ะ 😊"
+  );
+})();
+</script>
+</body>
+</html>

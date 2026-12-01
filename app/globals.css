@@ -1,0 +1,841 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Native mobile feel: hide every scrollbar but keep scrolling working */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+@layer base {
+  :root {
+    /* PiFix premium palette — soft purple-pink-lavender accent over airy
+       light neutrals, tight token set reused everywhere */
+    --pifix-bg: #f8f4fc;
+    --pifix-bg-soft: #f1e9fa;
+    --pifix-surface: #ffffff;
+    --pifix-surface-raised: #fdfbfe;
+    --pifix-border: #cdb8e8;
+    --pifix-divider: #efe3fa;
+ --pifix-title: #1e1b2e;
+ --pifix-secondary: #4b5563;
+ --pifix-ink: #1e1b2e;
+ --pifix-ink-muted: #4b5563;
+ --pifix-ink-faint: #4b5563;
+ --pifix-ink-ghost: #4b5563;
+ --pifix-ink-subtle: #4b5563;
+    --pifix-primary: #7c3aed;
+    --pifix-primary-rgb: 124 58 237;
+    --pifix-primary-dark: #5b21b6;
+    --pifix-primary-light: #a855f7;
+    --pifix-primary-surface: #f1e6fc;
+    --pifix-primary-surface-soft: #f7effe;
+    --pifix-primary-surface-strong: #e5d1f7;
+    --pifix-gradient-start: #7c3aed;
+    --pifix-gradient-end: #ec4899;
+    --pifix-gold: #c9960c;
+    --pifix-gold-bright: #f5a623;
+    --pifix-gold-surface: #fbe9c8;
+    --pifix-gold-ink: #7a5200;
+    --pifix-onboarding-track: #e5d1f7;
+    --pifix-active-tint: #f8f1fd;
+    --pifix-nav-bg: rgba(255, 255, 255, 0.95);
+    --pifix-shadow-sm: rgba(124, 58, 237, 0.08);
+    --pifix-shadow-md: rgba(124, 58, 237, 0.14);
+    --pifix-success: #22c55e;
+    --pifix-error: #dc2626;
+    --pifix-error-surface: #fee2e2;
+    --pifix-error-ink: #991b1b;
+
+    /* Glassmorphism + neon glow tokens (light mode: soft lavender ambience).
+       Glass border kept to a thin 6–12% white hairline (per the "thin
+       glass, no hard lines" direction) rather than a tinted stroke. */
+    --pifix-glass-bg: rgba(255, 255, 255, 0.88);
+    --pifix-glass-bg-strong: rgba(255, 255, 255, 0.78);
+    --pifix-glass-border: rgba(124, 58, 237, 0.22);
+    --pifix-neon-purple: #a855f7;
+    --pifix-neon-blue: #818cf8;
+    --pifix-neon-pink: #ec4899;
+    --pifix-gold-glow: rgba(245, 166, 35, 0.5);
+    --pifix-ambient-1: rgba(168, 85, 247, 0.18);
+    --pifix-ambient-2: rgba(129, 140, 248, 0.15);
+    --pifix-ambient-3: rgba(236, 72, 153, 0.14);
+    --pifix-nav-glass: rgba(255, 255, 255, 0.65);
+    --pifix-mesh: radial-gradient(at 15% 0%, rgba(168, 85, 247, 0.14) 0, transparent 55%),
+      radial-gradient(at 85% 8%, rgba(129, 140, 248, 0.12) 0, transparent 55%),
+      radial-gradient(at 50% 100%, rgba(236, 72, 153, 0.1) 0, transparent 58%);
+  }
+
+  /* Dark palette — applied either by the OS preference (when the user has
+     not chosen an explicit override) or by the manual data-theme attribute
+     set from the Profile > Appearance toggle. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --pifix-title: #f5effc;
+      --pifix-secondary: #cfbfe6;
+      --pifix-bg: #0a0a12;
+      --pifix-bg-soft: #12101e;
+      --pifix-surface: #1f1433;
+      --pifix-surface-raised: #241739;
+      --pifix-border: #55407a;
+      --pifix-divider: #2e1f47;
+      --pifix-ink: #f5effc;
+      --pifix-ink-muted: #cfbfe6;
+      --pifix-ink-faint: #ad9cc8;
+      --pifix-ink-ghost: #a090be;
+      --pifix-ink-subtle: #8f80ad;
+      --pifix-primary: #c89ef0;
+      --pifix-primary-rgb: 200 158 240;
+      --pifix-primary-dark: #a873e0;
+      --pifix-primary-light: #d8b8f5;
+      --pifix-primary-surface: #2d1e49;
+      --pifix-primary-surface-soft: #271a40;
+      --pifix-primary-surface-strong: #37254f;
+      --pifix-gradient-start: #4a148c;
+      --pifix-gradient-end: #7b1fa2;
+      --pifix-gold: #f5c04d;
+      --pifix-gold-bright: #ffd36b;
+      --pifix-gold-surface: #3d2e12;
+      --pifix-gold-ink: #ffd98c;
+      --pifix-onboarding-track: #3a2855;
+      --pifix-active-tint: #241739;
+      --pifix-nav-bg: rgba(18, 11, 31, 0.92);
+      --pifix-shadow-sm: rgba(0, 0, 0, 0.4);
+      --pifix-shadow-md: rgba(0, 0, 0, 0.55);
+      --pifix-success: #34d399;
+      --pifix-error: #f87171;
+      --pifix-error-surface: #3f1d1d;
+      --pifix-error-ink: #fca5a5;
+
+      /* Glassmorphism + neon glow tokens (dark mode: frosted panels over an
+         aurora void — deep near-black purple/blue/gold ambient backdrop).
+         Glass border is a thin 6–12% white hairline, never a hard stroke. */
+      --pifix-glass-bg: rgba(255, 255, 255, 0.045);
+      --pifix-glass-bg-strong: rgba(255, 255, 255, 0.08);
+      --pifix-glass-border: rgba(255, 255, 255, 0.2);
+      --pifix-neon-purple: #b57bff;
+      --pifix-neon-blue: #5ec8ff;
+      --pifix-neon-pink: #ff7ad1;
+      --pifix-gold-glow: rgba(255, 211, 107, 0.45);
+      --pifix-ambient-1: rgba(168, 85, 247, 0.4);
+      --pifix-ambient-2: rgba(59, 130, 246, 0.32);
+      --pifix-ambient-3: rgba(236, 72, 153, 0.3);
+      --pifix-nav-glass: rgba(10, 6, 20, 0.55);
+      --pifix-mesh: radial-gradient(at 18% 0%, rgba(168, 85, 247, 0.3) 0, transparent 52%),
+        radial-gradient(at 85% 15%, rgba(94, 200, 255, 0.22) 0, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(255, 211, 107, 0.1) 0, transparent 55%);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --pifix-title: #f5effc;
+    --pifix-secondary: #cfbfe6;
+    --pifix-bg: #0a0a12;
+    --pifix-bg-soft: #12101e;
+    --pifix-surface: #1f1433;
+    --pifix-surface-raised: #241739;
+    --pifix-border: #55407a;
+    --pifix-divider: #2e1f47;
+    --pifix-ink: #f5effc;
+    --pifix-ink-muted: #cfbfe6;
+    --pifix-ink-faint: #ad9cc8;
+    --pifix-ink-ghost: #a090be;
+    --pifix-ink-subtle: #8f80ad;
+    --pifix-primary: #c89ef0;
+    --pifix-primary-rgb: 200 158 240;
+    --pifix-primary-dark: #a873e0;
+    --pifix-primary-light: #d8b8f5;
+    --pifix-primary-surface: #2d1e49;
+    --pifix-primary-surface-soft: #271a40;
+    --pifix-primary-surface-strong: #37254f;
+    --pifix-gradient-start: #4a148c;
+    --pifix-gradient-end: #7b1fa2;
+    --pifix-gold: #f5c04d;
+    --pifix-gold-bright: #ffd36b;
+    --pifix-gold-surface: #3d2e12;
+    --pifix-gold-ink: #ffd98c;
+    --pifix-onboarding-track: #3a2855;
+    --pifix-active-tint: #241739;
+    --pifix-nav-bg: rgba(18, 11, 31, 0.92);
+    --pifix-shadow-sm: rgba(0, 0, 0, 0.4);
+    --pifix-shadow-md: rgba(0, 0, 0, 0.55);
+    --pifix-success: #34d399;
+    --pifix-error: #f87171;
+    --pifix-error-surface: #3f1d1d;
+    --pifix-error-ink: #fca5a5;
+
+    --pifix-glass-bg: rgba(255, 255, 255, 0.045);
+    --pifix-glass-bg-strong: rgba(255, 255, 255, 0.08);
+    --pifix-glass-border: rgba(255, 255, 255, 0.2);
+    --pifix-neon-purple: #b57bff;
+    --pifix-neon-blue: #5ec8ff;
+    --pifix-neon-pink: #ff7ad1;
+    --pifix-gold-glow: rgba(255, 211, 107, 0.45);
+    --pifix-ambient-1: rgba(168, 85, 247, 0.4);
+    --pifix-ambient-2: rgba(59, 130, 246, 0.32);
+    --pifix-ambient-3: rgba(236, 72, 153, 0.3);
+    --pifix-nav-glass: rgba(10, 6, 20, 0.55);
+    --pifix-mesh: radial-gradient(at 18% 0%, rgba(168, 85, 247, 0.3) 0, transparent 52%),
+      radial-gradient(at 85% 15%, rgba(94, 200, 255, 0.22) 0, transparent 50%),
+      radial-gradient(at 50% 100%, rgba(255, 211, 107, 0.1) 0, transparent 55%);
+  }
+
+  /* One Thai-capable family backs every legacy font variable */
+  :root {
+    --font-prompt: var(--font-prompt-face), var(--font-noto-sans), var(--font-noto-thai), var(--font-noto-devanagari),
+      var(--font-noto-arabic), var(--font-noto-sc), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-kanit: var(--font-prompt);
+    --font-outfit: var(--font-prompt);
+  }
+
+  /* Long words in any language wrap instead of overflowing their card */
+  body {
+    overflow-wrap: anywhere;
+    font-family: var(--font-prompt);
+  }
+
+  /* Right-to-left (Arabic): mirror directional icons and progress bars */
+  [dir="rtl"] .rtl-flip,
+  [dir="rtl"] svg.lucide-arrow-left,
+  [dir="rtl"] svg.lucide-arrow-right,
+  [dir="rtl"] svg.lucide-chevron-left,
+  [dir="rtl"] svg.lucide-chevron-right,
+  [dir="rtl"] svg.lucide-chevron-down-right {
+    transform: scaleX(-1);
+  }
+  [dir="rtl"] [role="progressbar"],
+  [dir="rtl"] .progress-bar {
+    transform: scaleX(-1);
+  }
+  [dir="rtl"] [role="progressbar"] > *,
+  [dir="rtl"] .progress-bar > * {
+    transform: scaleX(1);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light dark;
+    background-color: var(--pifix-bg);
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background-color: var(--pifix-bg);
+    background-image: var(--pifix-mesh, none);
+    background-attachment: fixed;
+    color: var(--pifix-ink);
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0;
+    color: var(--pifix-title);
+    text-wrap: balance;
+  }
+
+  /* Labels and short captions break evenly instead of leaving one orphan word */
+  label,
+  .text-xs,
+  .text-sm,
+  [class*="text-[12px]"],
+  [class*="text-[13px]"] {
+    text-wrap: balance;
+  }
+
+  /* Secondary text: medium weight so it stays readable at small sizes */
+  [class*="text-[var(--pifix-ink-muted)]"],
+  [class*="text-[var(--pifix-ink-faint)]"],
+  [class*="text-[var(--pifix-ink-ghost)]"],
+  [class*="text-[var(--pifix-ink-subtle)]"] {
+    font-weight: 500;
+  }
+
+  /* Section titles 18-20px bold; Thai needs 1.5-1.6 so vowels and tone marks never clip */
+  h1 {
+    font-size: 1.25rem;
+  }
+
+  h2 {
+    font-size: 1.125rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+  }
+
+  p,
+  li {
+    line-height: 1.6;
+  }
+
+  /* Buttons and card labels: 15-16px medium */
+  button,
+  [role="button"],
+  [role="tab"] {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  /* Tap targets: 44px minimum for every control */
+  button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]),
+  [role="button"],
+  [role="tab"],
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: 44px;
+  }
+
+  button:has(> svg:only-child) {
+    min-width: 44px;
+  }
+
+  :where(button, a, input, textarea, select, [role="button"], [role="tab"]):focus-visible {
+    outline: 2px solid var(--pifix-primary);
+    outline-offset: 2px;
+  }
+
+  /* Smallest allowed text is 14px; legacy 9-13px labels are lifted */
+  [class*="text-[9px]"],
+  [class*="text-[10px]"],
+  [class*="text-[11px]"],
+  [class*="text-[12px]"],
+  [class*="text-[13px]"],
+  .text-xs {
+    font-size: 0.875rem !important;
+    line-height: 1.5 !important;
+  }
+
+  .text-sm {
+    line-height: 1.55;
+  }
+
+  /* Crisp icons and images */
+  svg {
+    shape-rendering: geometricPrecision;
+  }
+
+  img {
+    image-rendering: auto;
+    max-width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 380px) {
+    body {
+      font-size: 1rem;
+    }
+    h1 {
+      font-size: 1.375rem;
+    }
+    h2 {
+      font-size: 1.25rem;
+    }
+    h3 {
+      font-size: 1.125rem;
+    }
+  }
+
+  /* Prevent layout shift when keyboard appears */
+  html,
+  body {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    width: 100%;
+  }
+
+  /* Ensure proper viewport handling - 16px minimum for iOS keyboard prevention */
+  input,
+  textarea {
+    font-size: 16px;
+    -webkit-appearance: none;
+    -webkit-border-radius: 0;
+  }
+
+  /* iOS specific fixes */
+  input[type="text"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+@layer utilities {
+  .scroll-smooth {
+    scroll-behavior: smooth;
+  }
+
+  /* Responsive input field for all devices */
+  .input-responsive {
+    font-size: 16px;
+    padding: 0.5rem 0.75rem;
+    line-height: 1.5;
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 0.5rem;
+  }
+
+  /* Prevent zoom on iOS when input is focused */
+  @media (max-width: 1200px) {
+    input {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Handle notched/safe area devices */
+  @supports (padding: max(0px)) {
+    body {
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+  }
+
+  /* Modern message bubble animation */
+  @keyframes slideInMessage {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .message-bubble {
+    animation: slideInMessage 0.3s ease-out;
+  }
+
+  /* Modern button transition */
+  .button-modern {
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), filter 0.2s ease, box-shadow 0.2s ease,
+      border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .button-modern:not(:disabled):hover {
+      filter: brightness(1.06);
+    }
+  }
+
+  .button-modern:not(:disabled):active {
+    transform: scale(0.97);
+    filter: brightness(0.97);
+  }
+
+  .button-modern:disabled {
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+  }
+
+  .button-modern:focus-visible {
+    outline: 2px solid rgb(var(--pifix-primary-rgb) / 0.5);
+    outline-offset: 2px;
+  }
+
+  /* Modern header shadow */
+  .header-shadow {
+    box-shadow: 0 1px 3px 0 rgba(106, 13, 173, 0.1), 0 1px 2px 0 rgba(106, 13, 173, 0.06);
+  }
+
+  /* Smooth fade in animation */
+  @keyframes fadeInSmooth {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .fade-in-smooth {
+    animation: fadeInSmooth 0.5s ease-out;
+  }
+
+  /* Onboarding step progress bar (fills over the auto-advance duration) */
+  @keyframes onboardingProgress {
+    from {
+      width: 0%;
+    }
+    to {
+      width: 100%;
+    }
+  }
+
+  .onboarding-progress {
+    animation: onboardingProgress linear forwards;
+  }
+
+  /* Themed shadows that adapt between light and dark mode */
+  .shadow-pifix-sm {
+    box-shadow: 0 1px 3px 0 var(--pifix-shadow-sm), 0 1px 2px -1px var(--pifix-shadow-sm);
+  }
+
+  .shadow-pifix-md {
+    box-shadow: 0 4px 10px -2px var(--pifix-shadow-sm), 0 2px 4px -2px var(--pifix-shadow-sm);
+  }
+
+  .shadow-pifix-primary-md {
+    box-shadow: 0 8px 20px -4px rgb(var(--pifix-primary-rgb) / 0.22);
+  }
+
+  .shadow-pifix-primary-lg {
+    box-shadow: 0 16px 32px -8px rgb(var(--pifix-primary-rgb) / 0.3);
+  }
+
+  /* Soft diffused "feature card" shadow used across the dashboard grid */
+  .shadow-pifix-card {
+    box-shadow: 0 16px 36px -18px rgb(var(--pifix-primary-rgb) / 0.28), 0 4px 12px -6px var(--pifix-shadow-sm);
+  }
+
+  /* Breathing glow behind the Mine Pi countdown ring */
+  @keyframes mineGlowPulse {
+    0%,
+    100% {
+      opacity: 0.18;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.32;
+      transform: scale(1.08);
+    }
+  }
+
+  .mine-glow-pulse {
+    animation: mineGlowPulse 2.4s ease-in-out infinite;
+  }
+
+  /* Premium deep-purple diagonal gradient used for headers and primary CTAs */
+  .pifix-gradient {
+    background-image: linear-gradient(135deg, var(--pifix-gradient-start), var(--pifix-gradient-end));
+  }
+
+  /* Soft upward shadow for the bottom-sheet knowledge base panel */
+  .shadow-pifix-sheet {
+    box-shadow: 0 -16px 40px -16px var(--pifix-shadow-md), 0 -2px 10px -4px var(--pifix-shadow-sm);
+  }
+
+  @keyframes statusPulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.4;
+    }
+  }
+
+  .status-pulse {
+    animation: statusPulse 2s ease-in-out infinite;
+  }
+
+  /* ---- Glassmorphism + neon glow system ---- */
+
+  /* Frosted glass panel: the base surface for every card in the app */
+  .glass-card {
+    box-shadow: 0 1px 3px 0 var(--pifix-shadow-md), 0 2px 8px -2px var(--pifix-shadow-sm);
+    background: var(--pifix-glass-bg);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--pifix-glass-border);
+  }
+
+  /* Warm gold ambient glow for premium boost / highlight CTAs */
+  .shadow-pifix-gold-glow {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset, 0 12px 30px -10px rgba(245, 166, 35, 0.55),
+      0 6px 18px -6px rgba(245, 166, 35, 0.4);
+  }
+
+  .glass-card-strong {
+    background: var(--pifix-glass-bg-strong);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--pifix-glass-border);
+  }
+
+  /* Soft multi-color neon ambient glow cast underneath a glass card */
+  .neon-glow-shadow {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03) inset, 0 12px 30px -12px rgb(168 85 247 / 0.35),
+      0 8px 24px -10px rgb(59 130 246 / 0.28), 0 6px 20px -8px rgb(236 72 153 / 0.24);
+  }
+
+  .neon-glow-shadow-lg {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 18px 46px -16px rgb(168 85 247 / 0.45),
+      0 12px 32px -12px rgb(59 130 246 / 0.35), 0 10px 28px -10px rgb(236 72 153 / 0.3);
+  }
+
+  /* Thin gradient border (purple -> blue -> pink) drawn via a masked
+     pseudo-element so it reads as a glowing hairline rather than a flat
+     stroke. Apply to any `position: relative` rounded container. */
+  .neon-border {
+    position: relative;
+  }
+
+  .neon-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(135deg, var(--pifix-neon-purple), var(--pifix-neon-blue), var(--pifix-neon-pink));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0.6;
+    z-index: 1;
+  }
+
+  /* Glossy 3D-style icon chip: radial highlight + inset sheen + drop shadow,
+     layered on top of a colored gradient background set per-instance. */
+  .icon-chip-glossy {
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), inset 0 -8px 14px rgba(0, 0, 0, 0.3),
+      0 8px 18px -6px rgba(0, 0, 0, 0.45);
+  }
+
+  .icon-chip-glossy::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%);
+    pointer-events: none;
+  }
+
+  @keyframes neonPulse {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .neon-pulse {
+    animation: neonPulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes ambientFloat {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(14px, -18px) scale(1.08);
+    }
+  }
+
+  .ambient-blob {
+    animation: ambientFloat 11s ease-in-out infinite;
+  }
+
+  /* ---- Two-voice typography: Fraunces for names/numerals, Outfit for UI ---- */
+
+  /* Display serif voice — wordmark, balance crystal, countdown digits.
+     Falls back to the Thai heading face so Thai glyphs still render. */
+  .font-display {
+    font-family: var(--font-fraunces), var(--font-prompt), serif;
+    font-feature-settings: "ss01" 1;
+  }
+
+  /* Clean geometric UI voice — labels, buttons, chrome. Falls back to the
+     Thai body face for Thai glyphs. */
+  .font-ui {
+    font-family: var(--font-prompt), sans-serif;
+  }
+
+  /* ---- Slow "breathing" motion (4–8s) for the three light sources ---- */
+
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+  }
+
+  .breathe-slow {
+    animation: breathe 6s ease-in-out infinite;
+  }
+
+  @keyframes breatheGentle {
+    0%,
+    100% {
+      opacity: 0.85;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .breathe-gentle {
+    animation: breatheGentle 5s ease-in-out infinite;
+  }
+
+  /* Aether — the AI's light source: a slow-spinning conic glow embedded in
+     the hero, standing in for a boxed "AI card" without competing for
+     attention. */
+  @keyframes aetherSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .aether-core {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .aether-core::before {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    border-radius: 9999px;
+    background: conic-gradient(
+      from 0deg,
+      var(--pifix-neon-purple),
+      var(--pifix-neon-blue),
+      var(--pifix-gold-bright),
+      var(--pifix-neon-pink),
+      var(--pifix-neon-purple)
+    );
+    filter: blur(22px);
+    opacity: 0.5;
+    animation: aetherSpin 8s linear infinite;
+    z-index: -1;
+  }
+
+  /* The breathing π balance crystal: a soft inner light that pulses like it
+     has its own pulse, 7s cycle so it never syncs visibly with other UI. */
+  @keyframes crystalBreathe {
+    0%,
+    100% {
+      filter: drop-shadow(0 0 10px rgb(var(--pifix-primary-rgb) / 0.35));
+      transform: scale(1);
+    }
+    50% {
+      filter: drop-shadow(0 0 22px rgb(var(--pifix-primary-rgb) / 0.6));
+      transform: scale(1.035);
+    }
+  }
+
+  .crystal-breathe {
+    animation: crystalBreathe 7s ease-in-out infinite;
+  }
+
+  /* Mine Pi ambient pulse — a traveling light wave standing in for "mining",
+     rather than a flat progress fill. */
+  @keyframes ambientPulseWave {
+    0% {
+      transform: translateX(-120%);
+    }
+    100% {
+      transform: translateX(220%);
+    }
+  }
+
+  .ambient-pulse-wave {
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    animation: ambientPulseWave 4s ease-in-out infinite;
+  }
+
+  /* Sovereign ID — verified glow for KYC: a breathing emerald halo. */
+  @keyframes verifiedGlow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45);
+    }
+    50% {
+      box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+    }
+  }
+
+  .verified-glow {
+    animation: verifiedGlow 4.5s ease-in-out infinite;
+  }
+
+  /* Dock pulse ring around the floating Mine button. */
+  @keyframes dockPulseRing {
+    0% {
+      box-shadow: 0 0 0 0 rgb(var(--pifix-primary-rgb) / 0.4);
+    }
+    70% {
+      box-shadow: 0 0 0 10px rgb(var(--pifix-primary-rgb) / 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(var(--pifix-primary-rgb) / 0);
+    }
+  }
+
+  .dock-pulse-ring {
+    animation: dockPulseRing 4s ease-in-out infinite;
+  }
+
+  /* Holographic mining progress fill: animated diagonal sheen sweeping
+     across the gradient bar for a shimmering, data-stream feel. */
+  .holo-progress {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .holo-progress::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.55) 45%,
+      transparent 70%
+    );
+    background-size: 200% 100%;
+    animation: holoSheen 2.2s linear infinite;
+  }
+
+  @keyframes holoSheen {
+    0% {
+      background-position: 150% 0;
+    }
+    100% {
+      background-position: -50% 0;
+    }
+  }
+}

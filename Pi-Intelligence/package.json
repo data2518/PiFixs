@@ -1,0 +1,12 @@
+{
+  "name": "pi-intelligence",
+  "version": "1.0.0",
+  "description": "RAG chat for Pi Network questions: retrieve, guard, answer",
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node index.js",
+    "serve": "node index.js --serve"
+  }
+}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="PiFix AI Chatbot robot">
+  <rect width="512" height="512" rx="112" fill="#4C1D95"/>
+  <rect x="250" y="64" width="12" height="60" rx="6" fill="#E9DDFF"/>
+  <circle cx="256" cy="56" r="22" fill="#22D3EE"/>
+  <rect x="226" y="316" width="60" height="34" fill="#C4B5FD"/>
+  <rect x="80" y="190" width="34" height="68" rx="17" fill="#C4B5FD"/>
+  <rect x="398" y="190" width="34" height="68" rx="17" fill="#C4B5FD"/>
+  <rect x="106" y="116" width="300" height="210" rx="72" fill="#FFFFFF"/>
+  <rect x="140" y="156" width="232" height="124" rx="56" fill="#2E1065"/>
+  <circle cx="206" cy="218" r="42" fill="#22D3EE" opacity="0.25"/>
+  <circle cx="306" cy="218" r="42" fill="#22D3EE" opacity="0.25"/>
+  <circle cx="206" cy="218" r="28" fill="#22D3EE"/>
+  <circle cx="306" cy="218" r="28" fill="#22D3EE"/>
+  <circle cx="197" cy="208" r="8" fill="#FFFFFF"/>
+  <circle cx="297" cy="208" r="8" fill="#FFFFFF"/>
+  <rect x="226" y="296" width="60" height="10" rx="5" fill="#C4B5FD"/>
+  <rect x="136" y="346" width="240" height="132" rx="54" fill="#F5F3FF"/>
+  <rect x="190" y="374" width="132" height="20" rx="10" fill="#FBBF24"/>
+  <rect x="218" y="386" width="20" height="58" rx="10" fill="#FBBF24"/>
+  <rect x="274" y="386" width="20" height="46" rx="10" fill="#FBBF24"/>
+  <rect x="274" y="426" width="38" height="18" rx="9" fill="#FBBF24"/>
+</svg>
