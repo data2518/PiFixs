@@ -34,7 +34,7 @@ export default function HomePage() {
     messages,
     input,
     isLoading,
-    isAuthenticated,
+    isAuthenticated: piAuthenticated,
     piAccessToken,
     authMessage,
     error,
@@ -52,6 +52,18 @@ export default function HomePage() {
     reportAnswerError,
   } = useChatbot()
   const language: Language = contentLang(appLanguage)
+
+  // เปิดโหมด Preview อัตโนมัติหากเปิดบนเว็บเบราว์เซอร์ปกติ (นอก Pi Browser) เกิน 2 วินาที
+  const [guestPreview, setGuestPreview] = useState(false)
+  useEffect(() => {
+    if (piAuthenticated) return
+    const timer = setTimeout(() => {
+      setGuestPreview(true)
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [piAuthenticated])
+
+  const isAuthenticated = piAuthenticated || guestPreview
 
   const mining = useMining(piAccessToken)
   const [activeTab, setActiveTab] = useState<Tab>("dashboard")
@@ -145,28 +157,23 @@ export default function HomePage() {
             <p className="text-lg text-[var(--pifix-ink)] font-prompt">{authMessage}</p>
           </div>
 
-          {error && (
+          <div className="space-y-3">
             <button
-              onClick={() => window.location.reload()}
+              onClick={() => setGuestPreview(true)}
               className="button-modern w-full px-6 py-3 rounded-xl bg-[var(--pifix-primary)] hover:bg-[var(--pifix-primary-dark)] text-white font-semibold transition-all duration-300 shadow-pifix-primary-md"
             >
-              {t(language, "retry")}
+              เข้าชมหน้าเว็บ (Preview Mode)
             </button>
-          )}
 
-          {!error && (
-            <div className="flex justify-center gap-2">
-              <div className="w-3 h-3 bg-[var(--pifix-primary)] rounded-full animate-pulse"></div>
-              <div
-                className="w-3 h-3 bg-[var(--pifix-gold-bright)] rounded-full animate-pulse"
-                style={{ animationDelay: "0.2s" }}
-              ></div>
-              <div
-                className="w-3 h-3 bg-[var(--pifix-primary)] rounded-full animate-pulse"
-                style={{ animationDelay: "0.4s" }}
-              ></div>
-            </div>
-          )}
+            {error && (
+              <button
+                onClick={() => window.location.reload()}
+                className="w-full px-6 py-2.5 rounded-xl border border-[var(--pifix-primary)] text-[var(--pifix-primary)] font-medium"
+              >
+                {t(language, "retry")}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     )
@@ -248,7 +255,7 @@ export default function HomePage() {
               now={mining.now}
               onStart={mining.start}
               syncStatus={mining.syncStatus}
-              piConnected={isAuthenticated}
+              piConnected={piAuthenticated}
               onSelectLanguage={setLanguage}
             />
           </Suspense>
@@ -281,7 +288,7 @@ export default function HomePage() {
               onOpenMine={() => navigateToTab("mine")}
               onOpenKyc={() => runQuickAction(KYC_QUESTION[language])}
               onOpenScamLearn={() => openLearn("security")}
-              isAuthenticated={isAuthenticated}
+              isAuthenticated={piAuthenticated}
               piAccessToken={piAccessToken}
             />
           </Suspense>
