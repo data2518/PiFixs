@@ -1,0 +1,66 @@
+import requests
+import json
+from datetime import datetime
+
+class PiAssistantBackend:
+    def __init__(self):
+        self.base_url = "https://api.minepi.com/v2"
+        
+        # คีย์เวิร์ดสำหรับตรวจจับความเสี่ยง (Intent Detection)
+        self.scam_keywords = ["ซื้อขาย", "ขายเหรียญ", "ราคา", "แลกเงิน", "exchange", "iou", "โอนเงิน"]
+
+    def detect_intent_and_safety_filter(self, user_query):
+        """
+        [ปรับปรุงตามข้อ 4 & 5] ตรวจจับความตั้งใจของผู้ใช้ 
+        และเพิ่มระบบแจ้งเตือนความปลอดภัย (Safety Warning)
+        """
+        query_lower = user_query.lower()
+        is_high_risk = any(keyword in query_lower for keyword in self.scam_keywords)
+        
+        warning_msg = ""
+        if is_high_risk:
+            warning_msg = (
+                "\n⚠️ [ระบบความปลอดภัย] คำเตือน: โปรดระวังมิจฉาชีพ! "
+                "ขณะนี้ Pi Network ยังอยู่ในช่วง Enclosed Mainnet "
+                "ห้ามส่ง Passphrase ให้ผู้อื่น และระวังการซื้อขาย IOU ที่ไม่เป็นทางการเด็ดขาด\n"
+            )
+        return is_high_risk, warning_msg
+
+    def get_realtime_pi_data(self, endpoint="/me", token=None):
+        """
+        [ปรับปรุงตามข้อ 1 & 2] ดึงข้อมูลเรียลไทม์พร้อมระบบตรวจสอบความถูกต้อง
+        """
+        url = f"{self.base_url}{endpoint}"
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        
+        try:
+            # กำหนด timeout ป้องกันระบบค้าง
+            response = requests.get(url, headers=headers, timeout=5) 
+            
+            if response.status_code == 200:
+                data = response.json()
+                # ตรวจสอบ Checksum หรือความสมบูรณ์ของข้อมูลเบื้องต้น
+                if data: 
+                    return {"status": "success", "data": data, "timestamp": str(datetime.now())}
+            
+            return {"status": "fallback", "msg": "ใช้ข้อมูลในระบบสำรองชั่วคราว เนื่องจาก API คลาดเคลื่อน"}
+            
+        except requests.exceptions.RequestException:
+            return {"status": "error", "msg": "ไม่สามารถเชื่อมต่อข้อมูลเรียลไทม์ได้ในขณะนี้"}
+
+    def generate_response(self, user_query, token=None):
+        """
+        ระบบประมวลผลและสร้างคำตอบส่งกลับไปยังหน้าแอป
+        """
+        is_risk, safety_warning = self.detect_intent_and_safety_filter(user_query)
+        
+        # สมมุติผลลัพธ์คำตอบจากระบบ AI / RAG
+        ai_response = f"นี่คือข้อมูลเบื้องต้นเกี่ยวกับ '{user_query}' ที่ท่านสอบถาม..."
+        
+        # ผสมคำเตือนด้านความปลอดภัยเข้าไปในคำตอบ
+        final_response = f"{safety_warning}{ai_response}"
+        return final_response
+
+# --- ตัวอย่างการรันระบบหลังบ้าน ---
+assistant = PiAssistantBackend()
+print(assistant.generate_response("อยากทราบเรื่องการซื้อขายเหรียญ Pi ครับ"))

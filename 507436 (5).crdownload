@@ -1,0 +1,13 @@
+// JavaScript เพื่อจัดการตอนแป้นพิมพ์ขึ้น
+const chatInput = document.getElementById('chatInput');
+const chatMessages = document.getElementById('chatMessages');
+
+// ✅ เลื่อนหน้าจอลงมาล่างสุดโดยอัตโนมัติเมื่อผู้ใช้แตะกล่องข้อความ (ป้องกันคีย์บอร์ดบัง)
+chatInput.addEventListener('focus', () => {
+  setTimeout(() => {
+    chatMessages.scrollTo({
+      top: chatMessages.scrollHeight,
+      behavior: 'smooth'
+    });
+  }, 300); // รอให้คีย์บอร์ดบนมือถือดันตัวขึ้นมาเสร็จก่อน
+});

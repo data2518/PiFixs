@@ -1,0 +1,50 @@
+// ตัวอย่างด้วย JavaScript (Node.js) หรือสามารถประยุกต์ใช้ใน Python แชทบอทของคุณได้
+
+// 1. ฟังก์ชันดึงข้อมูล Real-time (ตัวอย่างดึงจาก RSS/API ของ Pi)
+async function fetchRealTimePiData() {
+    try {
+        // ในอนาคตเปลี่ยนเป็น URL API จริงของ minepi.com หรือ Pi Network
+        const response = await fetch('https://api.minepi.com/v1/news-or-rates'); 
+        const data = await response.json();
+        return data; 
+    } catch (error) {
+        console.error("ไม่สามารถดึงข้อมูลปัจจุบันได้ ใช้คลังข้อมูลสำรองแทน");
+        return null;
+    }
+}
+
+// 2. ระบบหลักในการจัดการ Intent, Safety และ Response
+async function processUserMessage(userQuery) {
+    const cleanQuery = userQuery.toLowerCase();
+    let responseText = "";
+    let isScamRisk = false;
+
+    // 🔐 [Safety Filter] ตรวจสอบคำสุ่มเสี่ยงเกี่ยวกับ Exchange / ซื้อขาย / IOU
+    const scamKeywords = ['ซื้อขาย', 'exchange', 'iou', 'ราคา pi', 'ขาย pi', 'ถอนเงิน'];
+    if (scamKeywords.some(keyword => cleanQuery.includes(keyword))) {
+        isScamRisk = true;
+    }
+
+    // 🧠 [Intent Detection] แยกแยะประเภทคำถาม
+    if (cleanQuery.includes('mining') || cleanQuery.includes('ขุด')) {
+        // 🌐 ดึงข้อมูลแบบ Real-time
+        const currentData = await fetchRealTimePiData();
+        const rate = currentData ? currentData.mining_rate : "กรุณาตรวจสอบที่แอป Pi หลัก";
+        responseText = `ขณะนี้ อัตราการขุดพื้นฐาน (Base Mining Rate) คือ: ${rate}`;
+        
+    } else if (isScamRisk) {
+        // 🧠 ตอบคำถามเรื่องซื้อขายแบบกระชับ (Synthesis)
+        responseText = "ปัจจุบัน Pi Network ยังอยู่ในช่วง Enclosed Mainnet ยังไม่มีการเปิดให้ซื้อขายบน Exchange สาธารณะอย่างเป็นทางการ";
+        
+    } else {
+        // คำถามทั่วไปส่งไปที่ RAG Knowledge Base ตามปกติ
+        responseText = await queryRAGKnowledgeBase(userQuery);
+    }
+
+    // 🔐 [Safety Warning Attachment] เพิ่มข้อความเตือนภัยหากเข้าข่ายความเสี่ยง
+    if (isScamRisk) {
+        responseText += "\n\n⚠️ **ข้อควรระวังเรื่องความปลอดภัย:** โปรดระวังมิจฉาชีพ! ปัจจุบันยังไม่มี Pi Token ทางการบนกระดานเทรดใดๆ (ข้อมูล IOU ไม่ใช่ราคาจริง) ห้ามให้ Passphrase ของคุณแก่ผู้อื่นเด็ดขาด";
+    }
+
+    return responseText;
+}
