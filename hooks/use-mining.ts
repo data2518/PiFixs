@@ -121,6 +121,7 @@ function toMiningState(ledger: MiningLedger, now: number): MiningState {
     boostMultiplier: 1,
     activeTeamMembers: ACTIVE_TEAM_COUNT,
     rate: MINING_RATE_PER_HOUR,
+    lastSettledAt: ledger.lastSettled,
   }
 }
 
