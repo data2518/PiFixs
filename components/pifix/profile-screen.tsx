@@ -26,17 +26,18 @@ import {
   Sprout,
   GraduationCap,
   Bot,
-  Sparkles,
-  Pickaxe,
+  Coins,
   ClipboardCheck,
-  ShieldAlert,
   LineChart,
 } from "lucide-react"
 import { PiPriceSheet } from "@/components/pifix/pi-price-sheet"
 import useSWR from "swr"
-import { isLessonPassed, useLearnProgress } from "@/hooks/use-learn-progress"
-import { useLearningXp } from "@/hooks/use-learning-xp"
-import { LESSONS } from "@/lib/learn-content"
+import { usePfx } from "@/hooks/use-pfx"
+import { PfxWalletSection } from "@/components/pifix/pfx-wallet"
+import { PfxMiningGauge } from "@/components/pifix/pfx-mining-gauge"
+import { usePfxMining } from "@/hooks/use-pfx-mining"
+import { MINING_TEST_USERNAME } from "@/lib/mining-config"
+import { resetPfx } from "@/lib/pfx-store"
 import { LanguageToggle } from "@/components/pifix/language-toggle"
 import type { AppLanguage, Language } from "@/lib/i18n"
 import { t } from "@/lib/i18n"
@@ -159,22 +160,26 @@ const MORE_LINKS = [
 
 const MENU_LINKS = [...PRIMARY_LINKS, ...MORE_LINKS]
 
-const BANNER_CHIP_LABELS: Record<"learn" | "mine" | "kyc" | "scam" | "price", Record<Language, string>> = {
-  price: { th: "ราคา Pi วันนี้", en: "Pi price today", vi: "Giá Pi hôm nay" },
-  learn: { th: "เรียนรู้", en: "Learn", vi: "Học" },
-  mine: { th: "ขุด Pi", en: "Mine Pi", vi: "Đào Pi" },
+const BANNER_CHIP_LABELS: Record<"mine" | "kyc" | "price", Record<Language, string>> = {
+  price: { th: "ราคา Pi", en: "Pi price", vi: "Giá Pi" },
+  mine: { th: "ขุด PFX", en: "Mine PFX", vi: "Đào PFX" },
   kyc: { th: "KYC", en: "KYC", vi: "KYC" },
-  scam: { th: "ป้องกันมิจฉาชีพ", en: "Scam protection", vi: "Chống lừa đảo" },
+}
+
+const MINED_TODAY_LABEL: Record<Language, string> = {
+  th: "ขุดแล้ว",
+  en: "Mined",
+  vi: "Đã đào",
+}
+
+const PFX_NOTICE: Record<Language, string> = {
+  th: "PFX ใช้ในแอปเพื่อการเรียนรู้เท่านั้น ไม่ใช่คำแนะนำการลงทุน",
+  en: "PFX is for in-app learning only, not investment advice",
+  vi: "PFX chỉ dùng để học trong ứng dụng, không phải lời khuyên đầu tư",
 }
 
 const BANNER_CHIP_CLASS =
-  "button-modern glass-card inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-prompt font-semibold text-[var(--pifix-ink)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pifix-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
-
-const BADGE_TAG_LABELS = {
-  builder: "Community Builder",
-  guardian: "Security Guardian",
-  newbie: "Newbie",
-} as const
+  "button-modern glass-card inline-flex h-10 min-w-0 flex-[1_1_0] items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-[13px] font-prompt font-semibold text-[var(--pifix-ink)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pifix-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
 
 interface ProfileScreenProps {
   language: Language
@@ -236,32 +241,47 @@ export function ProfileScreen({
   onSelectLanguage,
   experienceLevel,
   onSetExperienceLevel,
-  onOpenLearn,
-  onOpenMine,
   onOpenKyc,
-  onOpenScamLearn,
   isAuthenticated = false,
   piAccessToken = null,
 }: ProfileScreenProps) {
   const th = language === "th"
   const copy = PROFILE_COPY[language] ?? PROFILE_COPY.en
-  const { total: totalXp } = useLearningXp()
+  const { balance: pfxBalance } = usePfx()
+  const pfxMining = usePfxMining(piAccessToken)
   const { data: piUsername } = useSWR(piAccessToken ? ["pi-username", piAccessToken] : null, fetchPiUsername, {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
   })
   const { points, messages: messageCount, entries } = useProfileStats()
-  const { progress: learnProgress } = useLearnProgress()
-  const topBadge = (["builder", "guardian", "newbie"] as const).find((id) => learnProgress.badges.includes(id))
-  const lessonsDone = LESSONS.filter((lesson) => isLessonPassed(learnProgress, lesson.id)).length
-  const lessonsTotal = LESSONS.length
-  const lessonPercent = lessonsTotal > 0 ? Math.round((lessonsDone / lessonsTotal) * 100) : 0
+
+  const handleMine = async () => {
+    if (!pfxMining.canMine) return
+    const result = await pfxMining.mine()
+    if (!result) {
+      toast({ title: th ? "ขุด PFX ไม่สำเร็จ ลองใหม่อีกครั้ง" : "Could not mine PFX. Please try again." })
+      return
+    }
+    if (result.mined) {
+      const reward = Number(result.reward.toFixed(2))
+      toast({ title: th ? `ขุด PFX สำเร็จ +${reward} PFX` : `Mined +${reward} PFX` })
+      if (result.offline) {
+        toast({
+          title: th ? "บันทึกบนเซิร์ฟเวอร์ไม่สำเร็จ เก็บไว้ในเครื่องก่อน" : "Server save failed. Kept on this device.",
+        })
+      }
+    }
+  }
+
+  // TEST MODE: Remove test mode before release.
+  const handleResetTimer = async () => {
+    const ok = await pfxMining.resetTimer()
+    toast({ title: ok ? "Timer reset (test)" : "Reset failed (test)" })
+  }
 
   const bannerChips = [
-    { id: "learn" as const, icon: GraduationCap, onClick: onOpenLearn },
-    { id: "mine" as const, icon: Pickaxe, onClick: onOpenMine },
+    { id: "mine" as const, icon: Coins, onClick: handleMine },
     { id: "kyc" as const, icon: ClipboardCheck, onClick: onOpenKyc },
-    { id: "scam" as const, icon: ShieldAlert, onClick: onOpenScamLearn },
     { id: "price" as const, icon: LineChart, onClick: () => setShowPrices(true) },
   ]
   const [showPrices, setShowPrices] = useState(false)
@@ -276,6 +296,7 @@ export function ProfileScreen({
 
   const handleReset = () => {
     resetStats()
+    resetPfx()
     toast({ title: th ? "รีเซ็ตข้อมูลแล้ว" : "Data reset" })
   }
 
@@ -312,8 +333,8 @@ export function ProfileScreen({
         />
       </header>
 
-      <div className="scrollbar-hide flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 pb-6 space-y-6">
-        <section aria-label={copy.progress} className="glass-card-strong neon-glow-shadow space-y-4 rounded-[20px] p-4">
+      <div className="scrollbar-hide flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-4 pb-24 space-y-6">
+        <section aria-label={copy.progress} className="glass-card-strong neon-glow-shadow rounded-[20px] p-4">
           <div className="flex items-center gap-3">
             <span
               role="img"
@@ -337,27 +358,6 @@ export function ProfileScreen({
               </span>
             </div>
           </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold font-prompt text-[var(--pifix-title)]">{copy.progress}</p>
-              <p className="whitespace-nowrap text-xs font-prompt font-medium text-[var(--pifix-secondary)] tabular-nums">
-                {copy.lessons} {lessonsDone}/{lessonsTotal} • {totalXp} {copy.xp}
-              </p>
-            </div>
-            <div
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={lessonPercent}
-              aria-label={copy.progress}
-              className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--pifix-primary-surface)]"
-            >
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[var(--pifix-neon-purple)] to-[var(--pifix-neon-pink)] transition-[width] duration-300"
-                style={{ width: `${lessonPercent}%` }}
-              />
-            </div>
-          </div>
         </section>
 
         <style>{`
@@ -375,7 +375,7 @@ export function ProfileScreen({
             .pf-banner, .pf-shimmer { animation: none; }
           }
         `}</style>
-        <div className="pf-banner neon-border glass-card-strong rounded-[28px] p-5 space-y-4 relative overflow-hidden">
+        <div className="pf-banner neon-border glass-card-strong rounded-[28px] p-4 flex flex-col relative overflow-hidden">
           <div
             className="pointer-events-none absolute -top-14 -right-14 h-36 w-36 rounded-full opacity-30 blur-3xl"
             style={{
@@ -401,44 +401,49 @@ export function ProfileScreen({
             <circle cx="72" cy="28" r="3" />
           </svg>
 
-          <div className="relative flex items-center gap-4">
-            <div
-              className="relative flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full"
-              style={{
-                boxShadow:
-                  "0 0 0 2px color-mix(in srgb, var(--pifix-neon-blue) 60%, transparent), 0 0 22px 4px color-mix(in srgb, var(--pifix-neon-purple) 55%, transparent)",
-              }}
-            >
-              <span className="icon-chip-glossy flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[var(--pifix-neon-purple)] via-[var(--pifix-neon-blue)] to-[var(--pifix-neon-pink)] text-white">
-                <Bot className="h-8 w-8" strokeWidth={1.75} />
-              </span>
-              <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--pifix-primary)] text-xs font-bold text-white">
-                π
-              </span>
-            </div>
-            <div className="min-w-0 space-y-1.5">
-              <p className="text-base font-bold font-prompt text-[var(--pifix-ink)] truncate">{APP_CONFIG.NAME}</p>
-              <span className="neon-border inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--pifix-primary-surface)] px-2.5 py-1">
-                <Sparkles className="pf-shimmer h-3.5 w-3.5 flex-shrink-0 text-[var(--pifix-primary)]" strokeWidth={2} />
-                <span className="truncate text-[11px] font-prompt font-semibold text-[var(--pifix-primary)]">
-                  {t(language, "profileRole")}
-                  {topBadge ? ` · ${BADGE_TAG_LABELS[topBadge]}` : ""}
-                </span>
-              </span>
-            </div>
+          <div className="relative flex flex-col items-center gap-2 text-center">
+            <p className="-mt-1 max-w-full truncate text-base font-bold font-prompt text-[var(--pifix-ink)]">{APP_CONFIG.NAME}</p>
+            <PfxMiningGauge
+              language={language}
+              miningPower={pfxMining.miningPower}
+              waiting={pfxMining.waiting}
+              remainingMs={pfxMining.remainingMs}
+              ready={pfxMining.ready}
+            />
           </div>
 
-          <div className="relative flex flex-wrap gap-2">
+          <div className="relative mt-2.5 flex w-full flex-nowrap gap-1.5">
             {bannerChips.map((chip) => {
               const Icon = chip.icon
+              const done = chip.id === "mine" && pfxMining.waiting
+              const disabled = chip.id === "mine" && !pfxMining.canMine
               return (
-                <button key={chip.id} type="button" onClick={chip.onClick} className={BANNER_CHIP_CLASS}>
-                  <Icon className="h-4 w-4 text-[var(--pifix-primary)]" strokeWidth={1.75} />
-                  {BANNER_CHIP_LABELS[chip.id][language]}
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={chip.onClick}
+                  disabled={disabled}
+                  className={`${BANNER_CHIP_CLASS}${done ? " cursor-not-allowed opacity-50 grayscale" : ""}`}
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-[var(--pifix-primary)]" strokeWidth={1.75} />
+                  {done ? MINED_TODAY_LABEL[language] : BANNER_CHIP_LABELS[chip.id][language]}
                 </button>
               )
             })}
           </div>
+          <p className="relative mt-3 text-[11px] font-prompt leading-relaxed text-[var(--pifix-ink-faint)]">
+            {PFX_NOTICE[language]}
+          </p>
+          {/* TEST MODE: Remove test mode before release. */}
+          {piUsername === MINING_TEST_USERNAME && (
+            <button
+              type="button"
+              onClick={handleResetTimer}
+              className="relative mt-2 self-start text-[11px] font-prompt text-[var(--pifix-ink-faint)] underline underline-offset-2"
+            >
+              Reset timer (test)
+            </button>
+          )}
         </div>
 
         <section className="space-y-2.5">
@@ -453,7 +458,7 @@ export function ProfileScreen({
                 <Trophy className="w-4 h-4 text-white fill-white" strokeWidth={1.5} />
               </span>
               <p className="text-lg font-bold font-prompt text-[var(--pifix-ink)] tabular-nums">
-                <AnimatedNumber value={points} />
+                <AnimatedNumber value={pfxBalance} />
               </p>
               <p className="text-[11px] font-prompt text-[var(--pifix-ink-faint)]">{t(language, "statsPoints")}</p>
             </button>
@@ -480,6 +485,8 @@ export function ProfileScreen({
             {th ? "รีเซ็ตข้อมูล" : "Reset data"}
           </button>
         </section>
+
+        <PfxWalletSection language={language} />
 
         <section className="space-y-2.5">
           <p className="text-sm font-semibold font-prompt text-[var(--pifix-ink)]">
@@ -693,8 +700,8 @@ export function ProfileScreen({
             <AlertDialogTitle>{th ? "รีเซ็ตข้อมูล?" : "Reset data?"}</AlertDialogTitle>
             <AlertDialogDescription>
               {th
-                ? "แต้ม จำนวนข้อความ และประวัติแต้มจะถูกลบ การกระทำนี้ย้อนกลับไม่ได้"
-                : "Your points, message count and points history will be cleared. This cannot be undone."}
+                ? "แต้ม จำนวนข้อความ ประวัติแต้ม ยอด PFX และประวัติ PFX จะถูกลบ การกระทำนี้ย้อนกลับไม่ได้"
+                : "Your points, message count, points history, PFX balance and PFX history will be cleared. This cannot be undone."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
