@@ -1,88 +1,100 @@
-// Pure ledger rules for Pi mining. Shared by the API route (authoritative,
-// server time) and the client (display only). No storage or clock access.
-//
-// totalBalance  permanent total; only ever increased by settling a finished session
-// mineStart     epoch ms the active session started, or null when idle
-// lastSettled   epoch ms the last settled session ended (mineStart + 24h), or null
-// sessionCount  completed sessions
-//
-// Coins are never stored per session: they are always derived from time mined
-// (hours * 3.1459), so no separate counter can drift from the clock.
+import { describe, expect, it } from "vitest"
+import {
+  CYCLE_REWARD,
+  EMPTY_LEDGER,
+  MS_PER_HOUR,
+  SESSION_DURATION_MS,
+  displayBalance,
+  isMining,
+  remainingMs,
+  settleLedger,
+  startLedger,
+  type MiningLedger,
+} from "./mining-ledger"
 
-export const MINING_RATE_PER_HOUR = 3.1459
-export const MS_PER_HOUR = 3_600_000
-export const SESSION_DURATION_MS = 24 * MS_PER_HOUR
-export const CYCLE_REWARD = 75.5016 // 24h * 3.1459
+const T0 = 1_700_000_000_000
+const withBalance = (totalBalance: number, sessionCount = 0): MiningLedger => ({
+  ...EMPTY_LEDGER,
+  totalBalance,
+  sessionCount,
+})
 
-export interface MiningLedger {
-  totalBalance: number
-  mineStart: number | null
-  lastSettled: number | null
-  sessionCount: number
-}
+describe("mining ledger", () => {
+  it("coins equal hours mined x 3.1459", () => {
+    const ledger = startLedger(EMPTY_LEDGER, T0)
+    expect(displayBalance(ledger, T0 + MS_PER_HOUR)).toBeCloseTo(3.1459, 6)
+    expect(displayBalance(ledger, T0 + 10.5 * MS_PER_HOUR)).toBeCloseTo(10.5 * 3.1459, 6)
+  })
 
-export const EMPTY_LEDGER: MiningLedger = {
-  totalBalance: 0,
-  mineStart: null,
-  lastSettled: null,
-  sessionCount: 0,
-}
+  it("remaining time is derived from timestamps", () => {
+    const ledger = startLedger(EMPTY_LEDGER, T0)
+    expect(remainingMs(ledger, T0)).toBe(SESSION_DURATION_MS)
+    expect(remainingMs(ledger, T0 + 5 * MS_PER_HOUR)).toBe(19 * MS_PER_HOUR)
+    expect(remainingMs(ledger, T0 + SESSION_DURATION_MS + 1)).toBe(0)
+  })
 
-const round6 = (n: number) => Math.round(n * 1e6) / 1e6
+  it("settles at 24h: adds 75.5016, records lastSettled, clears mineStart, counts it", () => {
+    const settled = settleLedger(startLedger(EMPTY_LEDGER, T0), T0 + SESSION_DURATION_MS)
+    expect(settled).toEqual({
+      totalBalance: CYCLE_REWARD,
+      mineStart: null,
+      lastSettled: T0 + SESSION_DURATION_MS,
+      sessionCount: 1,
+    })
+    expect(CYCLE_REWARD).toBeCloseTo(75.5016, 4)
+  })
 
-export function isSessionComplete(ledger: MiningLedger, now: number): boolean {
-  return ledger.mineStart !== null && now - ledger.mineStart >= SESSION_DURATION_MS
-}
+  it("reopen mid-session continues from timestamps and does not settle", () => {
+    const running = startLedger(withBalance(20, 1), T0)
+    const reopenAt = T0 + 6 * MS_PER_HOUR
+    expect(settleLedger(running, reopenAt)).toBe(running)
+    expect(displayBalance(running, reopenAt)).toBeCloseTo(20 + 6 * 3.1459, 6)
+    expect(isMining(running, reopenAt)).toBe(true)
+  })
 
-// Settles one completed session: adds the reward, records lastSettled, clears
-// mineStart, counts it. Idempotent: a second call finds mineStart null and
-// changes nothing, so a session can only ever be credited once.
-export function settleLedger(ledger: MiningLedger, now: number): MiningLedger {
-  if (ledger.mineStart === null || !isSessionComplete(ledger, now)) return ledger
-  return {
-    totalBalance: round6(ledger.totalBalance + CYCLE_REWARD),
-    mineStart: null,
-    lastSettled: ledger.mineStart + SESSION_DURATION_MS,
-    sessionCount: ledger.sessionCount + 1,
-  }
-}
+  it("reopen after 24h+ settles exactly one session and keeps the balance", () => {
+    const running = startLedger(withBalance(10, 2), T0)
+    const reopenAt = T0 + 5 * SESSION_DURATION_MS
+    const settled = settleLedger(running, reopenAt)
+    expect(settled.totalBalance).toBeCloseTo(10 + CYCLE_REWARD, 6)
+    expect(settled.sessionCount).toBe(3)
+    expect(settled.mineStart).toBeNull()
+    expect(settled.lastSettled).toBe(T0 + SESSION_DURATION_MS)
+    expect(displayBalance(settled, reopenAt)).toBeCloseTo(10 + CYCLE_REWARD, 6)
+  })
 
-// Starting never touches totalBalance. Ignored while a session is running.
-export function startLedger(ledger: MiningLedger, now: number): MiningLedger {
-  const settled = settleLedger(ledger, now)
-  if (settled.mineStart !== null) return settled
-  return { ...settled, mineStart: now }
-}
+  it("never double-counts a session", () => {
+    const once = settleLedger(startLedger(EMPTY_LEDGER, T0), T0 + SESSION_DURATION_MS)
+    expect(settleLedger(once, T0 + SESSION_DURATION_MS + 5)).toBe(once)
+    expect(settleLedger(once, T0 + 10 * SESSION_DURATION_MS)).toBe(once)
+  })
 
-// totalBalance + min(elapsed, 24h) * rate. Equals the settled balance at 24h,
-// so the number never jumps down when a session settles.
-export function displayBalance(ledger: MiningLedger, now: number): number {
-  if (ledger.mineStart === null) return ledger.totalBalance
-  const elapsed = Math.min(Math.max(0, now - ledger.mineStart), SESSION_DURATION_MS)
-  return ledger.totalBalance + (elapsed / MS_PER_HOUR) * MINING_RATE_PER_HOUR
-}
+  it("start adds to the existing balance and never resets it", () => {
+    const first = settleLedger(startLedger(EMPTY_LEDGER, T0), T0 + SESSION_DURATION_MS)
+    const restartAt = T0 + SESSION_DURATION_MS + 1000
+    const second = startLedger(first, restartAt)
+    expect(second.totalBalance).toBe(first.totalBalance)
+    expect(second.sessionCount).toBe(1)
+    expect(second.mineStart).toBe(restartAt)
+    expect(displayBalance(second, restartAt)).toBeCloseTo(CYCLE_REWARD, 6)
+    const done = settleLedger(second, restartAt + SESSION_DURATION_MS)
+    expect(done.totalBalance).toBeCloseTo(2 * CYCLE_REWARD, 6)
+    expect(done.sessionCount).toBe(2)
+  })
 
-export function remainingMs(ledger: MiningLedger, now: number): number {
-  if (ledger.mineStart === null) return SESSION_DURATION_MS
-  return Math.max(0, SESSION_DURATION_MS - (now - ledger.mineStart))
-}
+  it("start after a stale finished session settles it first, then begins a new one", () => {
+    const stale = startLedger(EMPTY_LEDGER, T0)
+    const tapAt = T0 + 3 * SESSION_DURATION_MS
+    const next = startLedger(stale, tapAt)
+    expect(next.totalBalance).toBeCloseTo(CYCLE_REWARD, 6)
+    expect(next.sessionCount).toBe(1)
+    expect(next.mineStart).toBe(tapAt)
+  })
 
-export function isMining(ledger: MiningLedger, now: number): boolean {
-  return ledger.mineStart !== null && !isSessionComplete(ledger, now)
-}
-
-export function parseLedger(value: unknown): MiningLedger | null {
-  if (!value || typeof value !== "object") return null
-  const v = value as Record<string, unknown>
-  const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x)
-  if (!num(v.totalBalance) || v.totalBalance < 0) return null
-  if (!num(v.sessionCount) || v.sessionCount < 0) return null
-  if (v.mineStart !== null && !num(v.mineStart)) return null
-  if (v.lastSettled !== null && !num(v.lastSettled)) return null
-  return {
-    totalBalance: v.totalBalance,
-    mineStart: v.mineStart as number | null,
-    lastSettled: v.lastSettled as number | null,
-    sessionCount: v.sessionCount,
-  }
-}
+  it("start is ignored while mining", () => {
+    const running = startLedger(EMPTY_LEDGER, T0)
+    const again = startLedger(running, T0 + 1000)
+    expect(again.mineStart).toBe(T0)
+    expect(isMining(again, T0 + 1000)).toBe(true)
+  })
+})
