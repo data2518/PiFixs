@@ -21,6 +21,7 @@ export interface MiningState {
   boostMultiplier: number // 1, or 2 after boost for the rest of the session
   activeTeamMembers: number
   rate: number // effective π/hour, persisted so offline time accrues at it
+  lastSettledAt?: number | null // end time of the last finished session; identifies it for claiming
 }
 
 export const BASE_MINING_RATE = 3.1459 // π/hour
