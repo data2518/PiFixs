@@ -1,5 +1,1 @@
-Serve a plain-text file at https://pifixs.vercel.app/validation-key.txt whose entire content is:
-
-2147b9feb3da7075fd78edecc86f415a1ddb3deffa4bb1afdf8c454f4d62250b7314111833f225d0061a574281dc00bc1947054d6971a850a1dc68357390da5e
-
-Then redeploy the app so Pi can verify that I own this domain.
+cac4f65582e66fa5d940e78b29dc2e5c8701008e661da2849a1b0d2493526d32fade296e6d807f5c1346de85875f252c85a3ab22806c6dc36d8ded63fab4a913
