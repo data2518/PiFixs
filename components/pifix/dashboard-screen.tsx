@@ -70,3 +70,5 @@ export function DashboardScreen({ onOpenProfile, onNavigate }: DashboardProps) {
     </div>
   );
 }
+
+export default DashboardScreen;
