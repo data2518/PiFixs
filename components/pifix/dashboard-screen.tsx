@@ -40,7 +40,6 @@ export function DashboardScreen({ onOpenProfile, onNavigate }: DashboardProps) {
 
       {/* Main */}
       <main className="flex-1 space-y-4 p-4 pb-28">
-        {/* Welcome card */}
         <section className="rounded-2xl bg-gradient-to-br from-purple-600 to-pink-500 p-5 text-white shadow-lg">
           <h2 className="text-lg font-semibold">ยินดีต้อนรับสู่ PiFixs 👋</h2>
           <p className="mt-1 text-sm text-white/90">
@@ -48,7 +47,6 @@ export function DashboardScreen({ onOpenProfile, onNavigate }: DashboardProps) {
           </p>
         </section>
 
-        {/* Quick actions */}
         <section>
           <h3 className="mb-2 text-sm font-semibold text-purple-900">เมนูลัด</h3>
           <div className="grid grid-cols-2 gap-3">
