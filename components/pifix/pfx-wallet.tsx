@@ -160,4 +160,18 @@ export function PfxWallet({
   );
 }
 
+export interface PfxHomeCardProps {
+  balance?: number;
+  walletAddress?: string;
+  username?: string;
+  transactions?: PfxTransaction[];
+  onRefresh?: () => void;
+  onOpenWallet?: () => void;
+  className?: string;
+}
+
+export function PfxHomeCard(props: PfxHomeCardProps) {
+  return <PfxWallet {...props} />;
+}
+
 export default PfxWallet;
