@@ -3,10 +3,15 @@ import { neon } from "@neondatabase/serverless"
 let schemaReady: Promise<void> | null = null
 
 export function getSql() {
-  if (!process.env.DATABASE_URL) {
+  const connectionString =
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.NEON_DATABASE_URL
+
+  if (!connectionString) {
     throw new Error("DATABASE_URL is not set")
   }
-  return neon(process.env.DATABASE_URL)
+  return neon(connectionString)
 }
 
 export async function ensureSchema(sql: ReturnType<typeof getSql>) {
@@ -68,7 +73,11 @@ export async function ensureSchema(sql: ReturnType<typeof getSql>) {
         )
       `
       await sql`ALTER TABLE pifix_mining ADD COLUMN IF NOT EXISTS last_settled TIMESTAMPTZ`
-    })()
+    })().catch((err) => {
+      // เคลียร์ Promise ที่พังออก เพื่อให้ Request ถัดไปลองใหม่ได้
+      schemaReady = null
+      throw err
+    })
   }
   await schemaReady
 }
