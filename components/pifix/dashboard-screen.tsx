@@ -29,6 +29,7 @@ export function DashboardScreen({
 }: DashboardScreenProps) {
   const txt = TEXT[language] || TEXT.th;
   const [checkedIn, setCheckedIn] = useState(false);
+  const safeBalance = Number.isFinite(Number(balance)) ? Number(balance) : 0;
 
   const handleCheckIn = () => { if (!checkedIn) { claimCheckIn(); setCheckedIn(true); } };
   const handleCycleLanguage = () => { const order: AppLanguage[] = ["th", "en", "vi"]; onSelectLanguage(order[(order.indexOf(language) + 1) % order.length]); };
@@ -82,7 +83,7 @@ export function DashboardScreen({
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#4a0e8f] to-[#6A0DAD] text-[#FFD700]"><Pickaxe className="h-5 w-5" /></span>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--pifix-ink,#1e0538)]">{txt.mine}</p>
-                <p className="text-xs text-[var(--pifix-ink-faint,#6b7280)]">{miningState?.active ? txt.miningActive : txt.miningIdle} • {balance.toFixed(4)} XP</p>
+                <p className="text-xs text-[var(--pifix-ink-faint,#6b7280)]">{miningState?.active ? txt.miningActive : txt.miningIdle} • {safeBalance.toFixed(4)} XP</p>
               </div>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-[#4a0e8f]/60" />
