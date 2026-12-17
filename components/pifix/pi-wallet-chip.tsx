@@ -13,7 +13,7 @@ export interface PiWalletChipProps {
   className?: string;
 }
 
-function shortenAddress(address?: string) {
+function shortenAddress(address?: string): string {
   if (!address) return "";
   if (address.length <= 12) return address;
   return `${address.slice(0, 5)}...${address.slice(-4)}`;
@@ -22,7 +22,7 @@ function shortenAddress(address?: string) {
 export function PiWalletChip({
   username,
   walletAddress,
-  connected = Boolean(username || walletAddress),
+  connected,
   network = "testnet",
   onClick,
   onConnect,
@@ -30,15 +30,20 @@ export function PiWalletChip({
 }: PiWalletChipProps) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = (e: React.MouseEvent) => {
+  const isConnected =
+    connected !== undefined ? connected : Boolean(username || walletAddress);
+
+  const handleCopy = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    if (!walletAddress) return;
-    navigator.clipboard?.writeText(walletAddress);
+    if (!walletAddress || typeof navigator === "undefined" || !navigator.clipboard) {
+      return;
+    }
+    navigator.clipboard.writeText(walletAddress).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
 
-  if (!connected) {
+  if (!isConnected) {
     return (
       <button
         type="button"
