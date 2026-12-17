@@ -1,35 +1,55 @@
+// app/api/profile/avatar/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile } from 'fs/promises';
-import path from 'path';
+import { put } from '@vercel/blob';
+
+const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
+const EXT_BY_TYPE: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
 
 export async function POST(req: NextRequest) {
   try {
     const data = await req.formData();
-    const file: File | null = data.get('profileImage') as unknown as File;
+    const file = data.get('profileImage');
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'ไม่พบไฟล์รูปภาพ' }, { status: 400 });
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    const ext = EXT_BY_TYPE[file.type];
+    if (!ext) {
+      return NextResponse.json(
+        { error: 'รองรับเฉพาะไฟล์ JPG, PNG หรือ WebP' },
+        { status: 400 }
+      );
+    }
 
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const filename = 'profile-' + uniqueSuffix + path.extname(file.name);
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
-    const filepath = path.join(uploadDir, filename);
+    if (file.size > MAX_SIZE) {
+      return NextResponse.json(
+        { error: 'ไฟล์ใหญ่เกิน 2 MB' },
+        { status: 413 }
+      );
+    }
 
-    await writeFile(filepath, buffer);
+    // นามสกุลมาจากชนิดไฟล์ที่ตรวจแล้ว ไม่ใช้ชื่อไฟล์ของผู้ใช้
+    const blob = await put(`avatars/profile.${ext}`, file, {
+      access: 'public',
+      addRandomSuffix: true,
+      contentType: file.type,
+    });
 
-    const fileUrl = '/uploads/' + filename;
-
-    return NextResponse.json({ 
-      success: true, 
-      url: fileUrl,
-      message: 'อัปโหลดรูปภาพสำเร็จ' 
+    return NextResponse.json({
+      success: true,
+      url: blob.url,
+      message: 'อัปโหลดรูปภาพสำเร็จ',
     });
   } catch (error) {
     console.error('Upload error:', error);
-    return NextResponse.json({ error: 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์' },
+      { status: 500 }
+    );
   }
 }
