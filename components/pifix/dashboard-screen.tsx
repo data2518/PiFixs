@@ -7,7 +7,7 @@ export interface DashboardProps {
   onNavigate?: (tab: string) => void;
 }
 
-export default function DashboardScreen({
+export function DashboardScreen({
   onOpenProfile,
   onNavigate,
 }: DashboardProps) {
