@@ -9,3 +9,6 @@ export const defaultMiningConfig: MiningConfig = {
   halvingThreshold: 1000,
   active: true,
 };
+
+export const MINING_COOLDOWN_MINUTES = 1440; // 24 ชั่วโมง
+export const MINING_TEST_USERNAME = "";
