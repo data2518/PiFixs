@@ -2,8 +2,10 @@
 
 import React, { useState } from "react";
 import { Wallet, Check, Copy, Link2 } from "lucide-react";
+import type { Language } from "@/lib/i18n";
 
 export interface PiWalletChipProps {
+  language?: Language;
   username?: string;
   walletAddress?: string;
   connected?: boolean;
@@ -13,6 +15,18 @@ export interface PiWalletChipProps {
   className?: string;
 }
 
+const CONNECT_LABEL: Record<Language, string> = {
+  th: "เชื่อมต่อ Pi Wallet",
+  en: "Connect Pi Wallet",
+  vi: "Kết nối Pi Wallet",
+};
+
+const COPY_ARIA_LABEL: Record<Language, string> = {
+  th: "คัดลอกที่อยู่กระเป๋า",
+  en: "Copy wallet address",
+  vi: "Sao chép địa chỉ ví",
+};
+
 function shortenAddress(address?: string): string {
   if (!address) return "";
   if (address.length <= 12) return address;
@@ -20,6 +34,7 @@ function shortenAddress(address?: string): string {
 }
 
 export function PiWalletChip({
+  language = "th",
   username,
   walletAddress,
   connected,
@@ -48,10 +63,10 @@ export function PiWalletChip({
       <button
         type="button"
         onClick={onConnect || onClick}
-        className={`inline-flex items-center gap-2 rounded-full border border-[#FFD700]/45 bg-[#4a0e8f]/80 px-3.5 py-1.5 text-xs font-medium text-[#FFD700] shadow-md backdrop-blur-md transition hover:border-[#FFD700] hover:bg-[#6A0DAD]/90 active:scale-[0.98] ${className}`}
+        className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#FFD700]/45 bg-[#4a0e8f]/80 px-3.5 py-1.5 text-xs font-medium text-[#FFD700] shadow-md backdrop-blur-md transition hover:border-[#FFD700] hover:bg-[#6A0DAD]/90 active:scale-[0.98] ${className}`}
       >
-        <Link2 className="h-3.5 w-3.5" />
-        <span>เชื่อมต่อ Pi Wallet</span>
+        <Link2 className="h-3.5 w-3.5 shrink-0" />
+        <span>{CONNECT_LABEL[language] || CONNECT_LABEL.th}</span>
       </button>
     );
   }
@@ -96,7 +111,7 @@ export function PiWalletChip({
         <button
           type="button"
           onClick={handleCopy}
-          aria-label="คัดลอกที่อยู่กระเป๋า"
+          aria-label={COPY_ARIA_LABEL[language] || COPY_ARIA_LABEL.th}
           className="ml-0.5 rounded-full p-0.5 text-purple-200/80 transition hover:bg-white/10 hover:text-[#FFD700]"
         >
           {copied ? (
