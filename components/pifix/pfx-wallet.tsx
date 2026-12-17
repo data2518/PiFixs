@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Wallet, ArrowUpRight, ArrowDownLeft, Copy, Check, RefreshCw } from "lucide-react";
+import type { Language } from "@/lib/i18n";
+import { getPfxBalance } from "@/lib/pfx-store";
 
 export interface PfxTransaction {
   id: string;
@@ -31,8 +33,8 @@ export function PfxWallet({
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
-    if (!walletAddress) return;
-    navigator.clipboard?.writeText(walletAddress);
+    if (!walletAddress || typeof navigator === "undefined" || !navigator.clipboard) return;
+    navigator.clipboard.writeText(walletAddress).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -71,7 +73,7 @@ export function PfxWallet({
       <div className="mt-5">
         <p className="text-xs text-purple-200/75">ยอดคงเหลือ (Balance)</p>
         <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-3xl font-bold tracking-tight text-white">
+          <span className="text-3xl font-bold tracking-tight text-white tabular-nums">
             {balance.toLocaleString("th-TH", {
               minimumFractionDigits: 2,
               maximumFractionDigits: 4,
@@ -161,6 +163,7 @@ export function PfxWallet({
 }
 
 export interface PfxHomeCardProps {
+  language?: Language;
   balance?: number;
   walletAddress?: string;
   username?: string;
@@ -170,8 +173,20 @@ export interface PfxHomeCardProps {
   className?: string;
 }
 
-export function PfxHomeCard(props: PfxHomeCardProps) {
-  return <PfxWallet {...props} />;
+export function PfxHomeCard({
+  balance,
+  ...rest
+}: PfxHomeCardProps) {
+  const [storedBalance, setStoredBalance] = useState(0);
+
+  useEffect(() => {
+    setStoredBalance(getPfxBalance());
+    const handleUpdate = () => setStoredBalance(getPfxBalance());
+    window.addEventListener("pfx-balance-updated", handleUpdate);
+    return () => window.removeEventListener("pfx-balance-updated", handleUpdate);
+  }, []);
+
+  return <PfxWallet {...rest} balance={balance ?? storedBalance} />;
 }
 
 export default PfxWallet;
