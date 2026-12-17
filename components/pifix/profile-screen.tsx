@@ -26,7 +26,7 @@ export default function ProfileUpload() {
     formData.append('profileImage', file);
 
     try {
-      const response = await fetch('/api/user/profile/avatar', {
+      const response = await fetch('/api/profile/avatar', {
         method: 'POST',
         body: formData,
       });
