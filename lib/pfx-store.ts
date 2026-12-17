@@ -15,7 +15,10 @@ export const defaultWalletState: PfxWalletState = {
   history: [],
 };
 
-export function claimCheckIn(state: PfxWalletState, reward = 1): PfxWalletState {
+export function claimCheckIn(
+  state: PfxWalletState = defaultWalletState,
+  reward = 1
+): PfxWalletState {
   return {
     ...state,
     balance: state.balance + reward,
