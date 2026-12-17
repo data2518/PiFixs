@@ -11,7 +11,10 @@ function isValidUserId(userId: unknown): userId is string {
 
 // A verified Pi uid always wins over the client-supplied id, so the same
 // Pioneer reaches the same record from every device.
-async function resolveUserId(request: Request, fallback: unknown): Promise<{ userId: string; identity: "pi" | "device" } | null> {
+async function resolveUserId(
+  request: Request,
+  fallback: unknown
+): Promise<{ userId: string; identity: "pi" | "device" } | null> {
   const token = bearerToken(request)
   if (token) {
     const pi = await verifyPiToken(token)
@@ -67,20 +70,40 @@ async function loadLedger(userId: string, start: boolean) {
 }
 
 export async function GET(request: Request) {
-  const resolved = await resolveUserId(request, new URL(request.url).searchParams.get("userId"))
+  const resolved = await resolveUserId(
+    request,
+    new URL(request.url).searchParams.get("userId")
+  )
   if (!resolved) {
     return NextResponse.json({ error: "userId is required" }, { status: 400 })
   }
   const { userId, identity } = resolved
   const rateLimit = checkRateLimit(`mining:get:${userId}`, 60, 60_000)
   if (!rateLimit.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitResponseHeaders(rateLimit) })
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitResponseHeaders(rateLimit) }
+    )
   }
   try {
-    return NextResponse.json({ ...(await loadLedger(userId, false)), identity }, { headers: rateLimitResponseHeaders(rateLimit) })
+    return NextResponse.json(
+      { ...(await loadLedger(userId, false)), identity },
+      { headers: rateLimitResponseHeaders(rateLimit) }
+    )
   } catch (error) {
     console.error("[v0] mining GET error:", error)
-    return NextResponse.json({ error: "Failed to load mining state" }, { status: 500 })
+    return NextResponse.json(
+      {
+        totalBalance: 0,
+        mineStart: null,
+        lastSettled: null,
+        sessionCount: 0,
+        serverNow: Date.now(),
+        identity,
+        fallback: true,
+      },
+      { headers: rateLimitResponseHeaders(rateLimit) }
+    )
   }
 }
 
@@ -88,17 +111,38 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
   const resolved = await resolveUserId(request, body?.userId)
   if (!resolved || body?.action !== "start") {
-    return NextResponse.json({ error: "userId and action 'start' are required" }, { status: 400 })
+    return NextResponse.json(
+      { error: "userId and action 'start' are required" },
+      { status: 400 }
+    )
   }
   const { userId, identity } = resolved
   const rateLimit = checkRateLimit(`mining:post:${userId}`, 20, 60_000)
   if (!rateLimit.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitResponseHeaders(rateLimit) })
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitResponseHeaders(rateLimit) }
+    )
   }
   try {
-    return NextResponse.json({ ...(await loadLedger(userId, true)), identity }, { headers: rateLimitResponseHeaders(rateLimit) })
+    return NextResponse.json(
+      { ...(await loadLedger(userId, true)), identity },
+      { headers: rateLimitResponseHeaders(rateLimit) }
+    )
   } catch (error) {
     console.error("[v0] mining POST error:", error)
-    return NextResponse.json({ error: "Failed to start mining" }, { status: 500 })
+    const now = Date.now()
+    return NextResponse.json(
+      {
+        totalBalance: 0,
+        mineStart: now,
+        lastSettled: null,
+        sessionCount: 0,
+        serverNow: now,
+        identity,
+        fallback: true,
+      },
+      { headers: rateLimitResponseHeaders(rateLimit) }
+    )
   }
 }
