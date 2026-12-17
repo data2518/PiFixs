@@ -1,40 +1,35 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from 'next/server';
+import { writeFile } from 'fs/promises';
+import path from 'path';
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const formData = await req.formData();
-    const username = formData.get("username") as string;
-    const file = formData.get("file") as File | null;
+    const data = await req.formData();
+    const file: File | null = data.get('profileImage') as unknown as File;
 
-    if (!file || !username) {
-      return NextResponse.json(
-        { message: "ข้อมูลไม่ครบถ้วน (ต้องระบุ username และไฟล์รูปภาพ)" },
-        { status: 400 }
-      );
+    if (!file) {
+      return NextResponse.json({ error: 'ไม่พบไฟล์รูปภาพ' }, { status: 400 });
     }
 
-    // แปลง File เป็น Buffer และ Base64 Data URL เพื่อนำไปใช้งาน/อัปโหลดต่อ
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    const mimeType = file.type || "image/png";
-    const base64Image = `data:${mimeType};base64,${buffer.toString("base64")}`;
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
 
-    // TODO: นำ buffer หรือ base64Image ไปอัปโหลดเข้า Storage (เช่น Vercel Blob, Supabase, S3)
-    // และอัปเดต URL ในฐานข้อมูลของคุณ
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const filename = 'profile-' + uniqueSuffix + path.extname(file.name);
+    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+    const filepath = path.join(uploadDir, filename);
 
-    return NextResponse.json(
-      {
-        message: "รับไฟล์สำเร็จ",
-        username,
-        avatarUrl: base64Image,
-      },
-      { status: 200 }
-    );
+    await writeFile(filepath, buffer);
+
+    const fileUrl = '/uploads/' + filename;
+
+    return NextResponse.json({ 
+      success: true, 
+      url: fileUrl,
+      message: 'อัปโหลดรูปภาพสำเร็จ' 
+    });
   } catch (error) {
-    console.error("Avatar upload error:", error);
-    return NextResponse.json(
-      { message: "เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์ขณะอัปโหลดรูปภาพ" },
-      { status: 500 }
-    );
+    console.error('Upload error:', error);
+    return NextResponse.json({ error: 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์' }, { status: 500 });
   }
 }
