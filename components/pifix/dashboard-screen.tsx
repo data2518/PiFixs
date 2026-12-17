@@ -12,10 +12,18 @@ export function DashboardScreen({
   onNavigate,
 }: DashboardProps) {
   const handleProfileClick = () => {
-    if (onOpenProfile) {
+    if (typeof onOpenProfile === 'function') {
       onOpenProfile();
-    } else if (onNavigate) {
+    } else if (typeof onNavigate === 'function') {
       onNavigate('profile');
+    } else {
+      console.warn('No profile navigation handler provided.');
+    }
+  };
+
+  const handleHomeClick = () => {
+    if (typeof onNavigate === 'function') {
+      onNavigate('home');
     }
   };
 
@@ -49,7 +57,7 @@ export function DashboardScreen({
       <nav aria-label="Main Navigation" className="p-4 bg-white border-t border-gray-200">
         <div className="flex justify-around">
           <button
-            onClick={() => onNavigate && onNavigate('home')}
+            onClick={handleHomeClick}
             className="text-sm font-medium text-gray-600 hover:text-blue-600"
             type="button"
           >
