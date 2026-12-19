@@ -1,101 +1,148 @@
 import { NextRequest, NextResponse } from "next/server";
-import { put, list, del } from "@vercel/blob";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { list, del } from "@vercel/blob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 2 * 1024 * 1024; // รูปที่ย่อแล้วควรเล็กกว่านี้มาก
-const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
+type MediaType = "photo" | "activity" | "video";
 
-// ตรวจ access token กับ Pi API แล้วคืน username จริงของผู้ใช้
-async function verifyPiUser(req: NextRequest): Promise<string | null> {
-  const auth = req.headers.get("authorization");
-  if (!auth?.startsWith("Bearer ")) return null;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
+
+const MIME_BY_EXT: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
+};
+
+const safeName = (u: string) =>
+  u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+
+// ตรวจ Pi access token แล้วคืน username จริง
+async function verifyToken(token: string | null): Promise<string | null> {
+  if (!token) return null;
   try {
     const res = await fetch("https://api.minepi.com/v2/me", {
-      headers: { Authorization: auth },
+      headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
     if (!res.ok) return null;
     const me = await res.json();
-    return me?.username ? String(me.username) : null;
+    return me?.username ? safeName(String(me.username)) : null;
   } catch {
     return null;
   }
 }
 
-const safeName = (u: string) =>
-  u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+const bearer = (req: NextRequest) => {
+  const h = req.headers.get("authorization");
+  return h?.startsWith("Bearer ") ? h.slice(7) : null;
+};
 
-const pathFor = (u: string) => `avatars/${safeName(u)}.jpg`;
-
-// ดึงรูปของ username (ไม่ต้อง login)
+// ดึงรายการสื่อของ username (ไม่ต้อง login)
 export async function GET(req: NextRequest) {
-  const username = req.nextUrl.searchParams.get("username");
-  if (!username || !safeName(username)) {
+  const user = safeName(req.nextUrl.searchParams.get("username") ?? "");
+  if (!user) {
     return NextResponse.json({ error: "missing username" }, { status: 400 });
   }
   try {
-    const { blobs } = await list({ prefix: pathFor(username), limit: 1 });
-    const blob = blobs[0];
-    if (!blob) return NextResponse.json({ url: null });
-    return NextResponse.json({
-      url: blob.url,
-      uploadedAt: new Date(blob.uploadedAt).toISOString(),
-    });
+    const { blobs } = await list({ prefix: `media/${user}/`, limit: 1000 });
+    const items = blobs
+      .map((b) => {
+        // pathname: media/<user>/<type>/<ts-rand>__<name>.<ext>
+        const parts = b.pathname.split("/");
+        const type = parts[2] as MediaType;
+        const file = parts[3] ?? "";
+        if (!["photo", "activity", "video"].includes(type) || !file) return null;
+        const [idPart, ...rest] = file.split("__");
+        const name = rest.join("__") || file;
+        const ts = Number(idPart.split("-")[0]);
+        const ext = file.split(".").pop()?.toLowerCase() ?? "";
+        return {
+          id: b.pathname,
+          type,
+          name,
+          url: b.url,
+          mimeType: MIME_BY_EXT[ext] ?? "application/octet-stream",
+          size: b.size,
+          createdAt:
+            Number.isFinite(ts) && ts > 0
+              ? ts
+              : new Date(b.uploadedAt).getTime(),
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b!.createdAt - a!.createdAt);
+    return NextResponse.json({ items });
   } catch (err) {
-    console.error("avatar GET error:", err);
+    console.error("media GET error:", err);
     return NextResponse.json({ error: "storage error" }, { status: 500 });
   }
 }
 
-// อัปโหลด/แทนที่รูป (ต้องส่ง Pi access token)
+// ออก token ให้เบราว์เซอร์อัปโหลดไฟล์ตรงเข้า Blob (ข้ามลิมิต 4.5 MB ของ Vercel)
 export async function POST(req: NextRequest) {
-  const username = await verifyPiUser(req);
-  if (!username) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
   try {
-    const form = await req.formData();
-    const file = form.get("file");
-    if (!(file instanceof File)) {
-      return NextResponse.json({ error: "no file" }, { status: 400 });
-    }
-    if (!ALLOWED.includes(file.type)) {
-      return NextResponse.json({ error: "invalid type" }, { status: 400 });
-    }
-    if (file.size > MAX_BYTES) {
-      return NextResponse.json({ error: "file too large" }, { status: 413 });
-    }
-    const blob = await put(pathFor(username), file, {
-      access: "public",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: file.type,
-      cacheControlMaxAge: 60,
+    const body = (await req.json()) as HandleUploadBody;
+    const json = await handleUpload({
+      body,
+      request: req,
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
+        const user = await verifyToken(clientPayload);
+        if (!user) throw new Error("unauthorized");
+
+        const parts = pathname.split("/");
+        if (
+          parts[0] !== "media" ||
+          parts[1] !== user ||
+          !["photo", "activity", "video"].includes(parts[2]) ||
+          parts.length !== 4
+        ) {
+          throw new Error("invalid path");
+        }
+        const isVideo = parts[2] === "video";
+        return {
+          allowedContentTypes: isVideo ? VIDEO_TYPES : IMAGE_TYPES,
+          maximumSizeInBytes: isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES,
+          addRandomSuffix: false,
+        };
+      },
+      onUploadCompleted: async () => {},
     });
-    return NextResponse.json({
-      url: blob.url,
-      uploadedAt: new Date().toISOString(),
-    });
+    return NextResponse.json(json);
   } catch (err) {
-    console.error("avatar POST error:", err);
-    return NextResponse.json({ error: "upload failed" }, { status: 500 });
+    console.error("media POST error:", err);
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "upload failed" },
+      { status: 400 }
+    );
   }
 }
 
-// ลบรูป (ต้องส่ง Pi access token)
+// ลบไฟล์ (ต้องเป็นเจ้าของ)
 export async function DELETE(req: NextRequest) {
-  const username = await verifyPiUser(req);
-  if (!username) {
+  const user = await verifyToken(bearer(req));
+  if (!user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
-    const { blobs } = await list({ prefix: pathFor(username) });
-    if (blobs.length) await del(blobs.map((b) => b.url));
+    const { pathname } = (await req.json()) as { pathname?: string };
+    if (!pathname || !pathname.startsWith(`media/${user}/`)) {
+      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    }
+    const { blobs } = await list({ prefix: pathname, limit: 1 });
+    const target = blobs.find((b) => b.pathname === pathname);
+    if (target) await del(target.url);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error("avatar DELETE error:", err);
+    console.error("media DELETE error:", err);
     return NextResponse.json({ error: "delete failed" }, { status: 500 });
   }
 }
