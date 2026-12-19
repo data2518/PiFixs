@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { upload } from "@vercel/blob/client";
 
 export type MediaType = "photo" | "activity" | "video";
 
@@ -14,37 +15,62 @@ export interface MediaItem {
   createdAt: number;
 }
 
-const STORAGE_KEY = "pifixs_profile_media_v1";
+export interface UseProfileMediaOptions {
+  /** Pi username เช่น "wannonam" หรือ "@wannonam" */
+  username?: string | null;
+  /** Pi access token จาก Pi.authenticate() ใช้ยืนยันตัวตนตอนอัปโหลด/ลบ */
+  accessToken?: string | null;
+}
+
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50 MB
 
-export function useProfileMedia() {
+const cleanName = (u?: string | null) =>
+  (u ?? "").replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+
+// ชื่อไฟล์ที่ปลอดภัยสำหรับใช้เป็นส่วนหนึ่งของ path
+const safeFileName = (name: string) =>
+  name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "file";
+
+export function useProfileMedia(options: UseProfileMediaOptions = {}) {
+  const user = cleanName(options.username);
+  const token = options.accessToken ?? null;
+
   const [items, setItems] = useState<MediaItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // โหลดรายการสื่อจากเซิร์ฟเวอร์เมื่อรู้ username
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        setItems(JSON.parse(saved));
-      }
-    } catch (e) {
-      console.error("Failed to load media from localStorage", e);
-    } finally {
+    if (!user) {
+      setItems([]);
       setIsLoaded(true);
+      return;
     }
-  }, []);
+    let cancelled = false;
+    setIsLoaded(false);
 
-  const saveItems = useCallback((nextItems: MediaItem[]) => {
-    setItems(nextItems);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextItems));
-    } catch (e) {
-      console.error("Storage quota exceeded", e);
-      setError("พื้นที่จัดเก็บในเบราว์เซอร์เต็ม กรุณาลบไฟล์เก่าก่อนอัปโหลดเพิ่ม");
-    }
-  }, []);
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/profile/media?username=${encodeURIComponent(user)}`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data: { items: MediaItem[] } = await res.json();
+        if (!cancelled) setItems(data.items ?? []);
+      } catch (e) {
+        console.error("Failed to load media from server", e);
+        if (!cancelled) setError("โหลดรายการสื่อไม่สำเร็จ กรุณารีเฟรชหน้าอีกครั้ง");
+      } finally {
+        if (!cancelled) setIsLoaded(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const addMedia = useCallback(
     async (file: File, type: MediaType): Promise<boolean> => {
@@ -74,37 +100,83 @@ export function useProfileMedia() {
         }
       }
 
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const newItem: MediaItem = {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-            type,
-            name: file.name,
-            url: reader.result as string,
-            mimeType: file.type,
-            size: file.size,
-            createdAt: Date.now(),
-          };
-          saveItems([newItem, ...items]);
-          resolve(true);
+      if (!user || !token) {
+        setError("กรุณาเข้าสู่ระบบด้วย Pi Network ก่อนอัปโหลดไฟล์");
+        return false;
+      }
+
+      try {
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+        const pathname = `media/${user}/${type}/${id}__${safeFileName(file.name)}`;
+
+        const blob = await upload(pathname, file, {
+          access: "public",
+          handleUploadUrl: "/api/profile/media",
+          clientPayload: token,
+          contentType: file.type,
+        });
+
+        const newItem: MediaItem = {
+          id: blob.pathname,
+          type,
+          name: safeFileName(file.name),
+          url: blob.url,
+          mimeType: file.type,
+          size: file.size,
+          createdAt: Date.now(),
         };
-        reader.onerror = () => {
-          setError("ไม่สามารถอ่านไฟล์ได้ กรุณาลองใหม่อีกครั้ง");
-          resolve(false);
-        };
-        reader.readAsDataURL(file);
-      });
+        setItems((prev) => [newItem, ...prev]);
+        return true;
+      } catch (e) {
+        console.error("Failed to upload media", e);
+        setError(
+          e instanceof Error && e.message
+            ? `อัปโหลดไม่สำเร็จ: ${e.message}`
+            : "อัปโหลดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+        );
+        return false;
+      }
     },
-    [items, saveItems]
+    [user, token]
   );
 
   const removeMedia = useCallback(
-    (id: string) => {
+    async (id: string) => {
       setError(null);
-      saveItems(items.filter((item) => item.id !== id));
+      if (!token) {
+        setError("กรุณาเข้าสู่ระบบด้วย Pi Network ก่อนลบไฟล์");
+        return;
+      }
+
+      let removed: MediaItem | undefined;
+      setItems((prev) => {
+        removed = prev.find((i) => i.id === id);
+        return prev.filter((i) => i.id !== id);
+      });
+
+      try {
+        const res = await fetch("/api/profile/media", {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ pathname: id }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } catch (e) {
+        console.error("Failed to delete media", e);
+        // ลบไม่สำเร็จ ใส่กลับเข้ารายการ
+        if (removed) {
+          const back = removed;
+          setItems((prev) =>
+            [back, ...prev].sort((a, b) => b.createdAt - a.createdAt)
+          );
+        }
+        setError("ลบไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+      }
     },
-    [items, saveItems]
+    [token]
   );
 
   const getByType = useCallback(
