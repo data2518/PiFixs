@@ -5,7 +5,7 @@ import { list, del } from "@vercel/blob";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type MediaType = "photo" | "activity" | "video";
+type MediaType = "avatar" | "photo" | "activity" | "video";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -25,7 +25,6 @@ const MIME_BY_EXT: Record<string, string> = {
 const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
-// ตรวจ Pi access token แล้วคืน username จริง
 async function verifyToken(token: string | null): Promise<string | null> {
   if (!token) return null;
   try {
@@ -46,7 +45,6 @@ const bearer = (req: NextRequest) => {
   return h?.startsWith("Bearer ") ? h.slice(7) : null;
 };
 
-// ดึงรายการสื่อของ username (ไม่ต้อง login)
 export async function GET(req: NextRequest) {
   const user = safeName(req.nextUrl.searchParams.get("username") ?? "");
   if (!user) {
@@ -56,11 +54,10 @@ export async function GET(req: NextRequest) {
     const { blobs } = await list({ prefix: `media/${user}/`, limit: 1000 });
     const items = blobs
       .map((b) => {
-        // pathname: media/<user>/<type>/<ts-rand>__<name>.<ext>
         const parts = b.pathname.split("/");
         const type = parts[2] as MediaType;
         const file = parts[3] ?? "";
-        if (!["photo", "activity", "video"].includes(type) || !file) return null;
+        if (!["avatar", "photo", "activity", "video"].includes(type) || !file) return null;
         const [idPart, ...rest] = file.split("__");
         const name = rest.join("__") || file;
         const ts = Number(idPart.split("-")[0]);
@@ -80,14 +77,20 @@ export async function GET(req: NextRequest) {
       })
       .filter(Boolean)
       .sort((a, b) => b!.createdAt - a!.createdAt);
-    return NextResponse.json({ items });
+
+    const avatarItem = items.find((item) => item?.type === "avatar");
+    const mediaItems = items.filter((item) => item?.type !== "avatar");
+
+    return NextResponse.json(
+      { avatarUrl: avatarItem?.url ?? null, items: mediaItems },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err) {
     console.error("media GET error:", err);
     return NextResponse.json({ error: "storage error" }, { status: 500 });
   }
 }
 
-// ออก token ให้เบราว์เซอร์อัปโหลดไฟล์ตรงเข้า Blob (ข้ามลิมิต 4.5 MB ของ Vercel)
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as HandleUploadBody;
@@ -102,7 +105,7 @@ export async function POST(req: NextRequest) {
         if (
           parts[0] !== "media" ||
           parts[1] !== user ||
-          !["photo", "activity", "video"].includes(parts[2]) ||
+          !["avatar", "photo", "activity", "video"].includes(parts[2]) ||
           parts.length !== 4
         ) {
           throw new Error("invalid path");
@@ -126,7 +129,6 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// ลบไฟล์ (ต้องเป็นเจ้าของ)
 export async function DELETE(req: NextRequest) {
   const user = await verifyToken(bearer(req));
   if (!user) {
