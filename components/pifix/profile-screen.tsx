@@ -2,33 +2,15 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { upload } from "@vercel/blob/client";
-import {
-  Camera,
-  User,
-  RefreshCw,
-  Trash2,
-  Image as ImageIcon,
-  Calendar,
-  Video,
-  Plus,
-  Globe,
-} from "lucide-react";
+import { Trash2, Image as ImageIcon, Calendar, Video, Plus, Globe } from "lucide-react";
 import type { Language } from "@/lib/i18n";
-
-interface ProfileHeaderCardProps {
-  username?: string;
-  piAccessToken?: string | null;
-  isConnected?: boolean;
-  lastUpdated?: string;
-}
+import { ProfileHeaderCard } from "./profile-header-card";
 
 interface MediaItem {
   id: string;
   type: "photo" | "activity" | "video";
   name: string;
   url: string;
-  mimeType: string;
-  size: number;
   createdAt: number;
 }
 
@@ -49,256 +31,150 @@ export interface ProfileScreenProps {
 const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
-const compressImageToBlob = (
-  file: File,
-  maxSize = 512,
-  quality = 0.85
-): Promise<File> => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > height && width > maxSize) {
-          height = Math.round((height * maxSize) / width);
-          width = maxSize;
-        } else if (height >= width && height > maxSize) {
-          width = Math.round((width * maxSize) / height);
-          height = maxSize;
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("Canvas error"));
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob(
-          (blob) => {
-            if (!blob) return reject(new Error("Blob error"));
-            resolve(new File([blob], "avatar.jpg", { type: "image/jpeg" }));
-          },
-          "image/jpeg",
-          quality
-        );
-      };
-      img.onerror = () => reject(new Error("Invalid image"));
-      img.src = event.target?.result as string;
-    };
-    reader.onerror = () => reject(new Error("Read error"));
-    reader.readAsDataURL(file);
-  });
-};
-
-export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
-  username = "@wannonam",
+export function ProfileScreen({
+  language,
+  onSelectLanguage,
+  isAuthenticated = false,
   piAccessToken = null,
-  isConnected = true,
-  lastUpdated = "06:39",
-}) => {
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [avatarPathname, setAvatarPathname] = useState<string | null>(null);
-  const [displayTime, setDisplayTime] = useState<string>(lastUpdated);
-  const [isSaving, setIsSaving] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const cleanUser = safeName(username);
-  const storageKey = `pifixs_avatar_${cleanUser}`;
-  const timeKey = `pifixs_avatar_time_${cleanUser}`;
+}: ProfileScreenProps) {
+  const [username, setUsername] = useState("@wannonam");
+  const [mediaTab, setMediaTab] = useState<"photo" | "activity" | "video">("photo");
+  const [items, setItems] = useState<MediaItem[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      const savedTime = localStorage.getItem(timeKey);
-      if (saved) setAvatarUrl(saved);
-      if (savedTime) setDisplayTime(savedTime);
-    } catch {}
-
-    if (!cleanUser) return;
-    let cancelled = false;
-    fetch(`/api/profile/media?username=${encodeURIComponent(cleanUser)}`, {
-      cache: "no-store",
+    if (!piAccessToken) return;
+    fetch("https://minepi.com", {
+      headers: { Authorization: `Bearer ${piAccessToken}` },
     })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.avatarUrl) return;
-        setAvatarUrl(data.avatarUrl);
-        setAvatarPathname(data.avatarPathname ?? null);
-        localStorage.setItem(storageKey, data.avatarUrl);
-        if (data.avatarUpdatedAt) {
-          const t = new Date(data.avatarUpdatedAt).toLocaleTimeString("th-TH", {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-          setDisplayTime(t);
-          localStorage.setItem(timeKey, t);
-        }
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => {
+        if (me?.username) setUsername(`@${me.username}`);
       })
       .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [cleanUser, storageKey, timeKey]);
+  }, [piAccessToken]);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    const user = safeName(username);
+    if (!user) return;
+    fetch(`/api/profile/media?username=${encodeURIComponent(user)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.items)) setItems(d.items);
+      })
+      .catch(() => {});
+  }, [username]);
+
+  const onUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setErrorMsg("รองรับเฉพาะไฟล์ JPG, PNG, WEBP");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg("ขนาดไฟล์ต้องไม่เกิน 5 MB");
-      return;
-    }
-    if (!piAccessToken) {
-      setErrorMsg("กรุณาเปิดผ่าน Pi Browser และเชื่อมต่อบัญชี Pi ก่อนอัปโหลด");
-      return;
+    if (!piAccessToken) return setError("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนอัปโหลด");
+
+    const isVideo = mediaTab === "video";
+    if (file.size > (isVideo ? 50 : 5) * 1024 * 1024) {
+      return setError(isVideo ? "วิดีโอต้องไม่เกิน 50 MB" : "รูปภาพต้องไม่เกิน 5 MB");
     }
 
-    setIsSaving(true);
-    setErrorMsg(null);
+    setUploading(true);
+    setError(null);
     try {
-      const compressed = await compressImageToBlob(file);
-      const pathname = `media/${cleanUser}/avatar/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2, 7)}__avatar.jpg`;
-
-      const blob = await upload(pathname, compressed, {
+      const user = safeName(username);
+      const safeFile = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const pathname = `media/${user}/${mediaTab}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}__${safeFile}`;
+      const blob = await upload(pathname, file, {
         access: "public",
         handleUploadUrl: "/api/profile/media",
         clientPayload: piAccessToken,
       });
-
-      if (avatarPathname && avatarPathname !== blob.pathname) {
-        fetch("/api/profile/media", {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${piAccessToken}`,
-          },
-          body: JSON.stringify({ pathname: avatarPathname }),
-        }).catch(() => {});
-      }
-
-      const formattedTime = new Date().toLocaleTimeString("th-TH", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      localStorage.setItem(storageKey, blob.url);
-      localStorage.setItem(timeKey, formattedTime);
-      setAvatarUrl(blob.url);
-      setAvatarPathname(blob.pathname);
-      setDisplayTime(formattedTime);
+      setItems((prev) => [{ id: blob.pathname, type: mediaTab, name: file.name, url: blob.url, createdAt: Date.now() }, ...prev]);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "อัปโหลดรูปไม่สำเร็จ");
+      setError(err instanceof Error ? err.message : "อัปโหลดไม่สำเร็จ");
     } finally {
-      setIsSaving(false);
+      setUploading(false);
     }
   };
 
-  const handleRemoveAvatar = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const oldPath = avatarPathname;
-    setAvatarUrl(null);
-    setAvatarPathname(null);
-    setDisplayTime(lastUpdated);
-    try {
-      localStorage.removeItem(storageKey);
-      localStorage.removeItem(timeKey);
-    } catch {}
-
-    if (oldPath && piAccessToken) {
-      fetch("/api/profile/media", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${piAccessToken}`,
-        },
-        body: JSON.stringify({ pathname: oldPath }),
-      }).catch(() => {});
-    }
+  const onDelete = (pathname: string) => {
+    if (!piAccessToken) return;
+    setItems((prev) => prev.filter((i) => i.id !== pathname));
+    fetch("/api/profile/media", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${piAccessToken}` },
+      body: JSON.stringify({ pathname }),
+    }).catch(() => {});
   };
 
-  const initial = username.replace(/^@/, "").charAt(0).toUpperCase() || "P";
+  const filtered = items.filter((i) => i.type === mediaTab);
 
   return (
-    <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100/80">
-      <div className="flex items-center gap-4">
-        <div className="relative shrink-0">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isSaving}
-            className="w-16 h-16 rounded-full overflow-hidden bg-purple-100 border-2 border-purple-200 flex items-center justify-center"
-          >
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={username}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="flex flex-col items-center text-purple-600">
-                <span className="text-xl font-bold leading-none">{initial}</span>
-                <User className="w-3.5 h-3.5 mt-0.5 opacity-70" />
-              </div>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isSaving}
-            className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-purple-600 text-white flex items-center justify-center shadow border-2 border-white"
-          >
-            <Camera className="w-3.5 h-3.5" />
-          </button>
-          {avatarUrl && (
-            <button
-              type="button"
-              onClick={handleRemoveAvatar}
-              className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center shadow border border-white"
-            >
-              <Trash2 className="w-3 h-3" />
-            </button>
-          )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-        </div>
-        <div className="flex flex-col min-w-0">
-          <span className="text-lg font-bold text-gray-900 truncate">
-            {username}
-          </span>
-          {isConnected && (
-            <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 w-fit">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="text-xs font-medium text-emerald-800">
-                เชื่อมต่อกับ Pi Network แล้ว
-              </span>
-            </div>
-          )}
+    <div className="h-full overflow-y-auto px-4 pt-5 pb-24 space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-gray-900">โปรไฟล์</h1>
+        <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-purple-100 shadow-sm">
+          <Globe className="w-4 h-4 text-purple-600" />
+          <select value={language} onChange={(e) => onSelectLanguage(e.target.value as Language)} className="text-xs font-medium text-gray-700 bg-transparent focus:outline-none">
+            <option value="th">ไทย</option>
+            <option value="en">English</option>
+            <option value="vi">Tiếng Việt</option>
+          </select>
         </div>
       </div>
-      {errorMsg && <p className="mt-2 text-xs text-red-600">{errorMsg}</p>}
-      <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-        <div className="flex items-center gap-1.5">
-          <RefreshCw className={`w-3.5 h-3.5 ${isSaving ? "animate-spin" : ""}`} />
-          <span>
-            {isSaving ? "กำลังบันทึก..." : `อัปเดตล่าสุด ${displayTime}`}
-          </span>
+
+      <ProfileHeaderCard username={username} piAccessToken={piAccessToken} isConnected={isAuthenticated} />
+
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100 space-y-3">
+        <h2 className="text-sm font-bold text-gray-900">สื่อของฉัน</h2>
+        <div className="grid grid-cols-3 gap-1.5 bg-gray-100/80 p-1 rounded-xl text-xs font-medium">
+          {(["photo", "activity", "video"] as const).map((tab) => (
+            <button key={tab} type="button" onClick={() => setMediaTab(tab)} className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 ${mediaTab === tab ? "bg-white text-purple-700 shadow-sm" : "text-gray-600"}`}>
+              <span>{tab === "photo" ? "รูปภาพ" : tab === "activity" ? "กิจกรรม" : "วิดีโอ"}</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[10px] font-bold">
+                {items.filter((i) => i.type === tab).length}
+              </span>
+            </button>
+          ))}
         </div>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isSaving}
-          className="text-purple-600 font-medium hover:underline"
-        >
-          {avatarUrl ? "เปลี่ยนรูปโปรไฟล์" : "+ เพิ่มรูปโปรไฟล์"}
-        </button>
+
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-200 bg-purple-50/50 text-purple-700 text-xs font-semibold">
+            <Plus className="w-4 h-4" />
+            {uploading ? "กำลังอัปโหลด..." : mediaTab === "video" ? "เพิ่มวิดีโอ" : "เพิ่มรูปภาพ"}
+          </button>
+          <span className="text-[11px] text-gray-500">{mediaTab === "video" ? "MP4, WEBM, MOV ไม่เกิน 50 MB" : "JPG, PNG, WEBP ไม่เกิน 5 MB"}</span>
+          <input ref={inputRef} type="file" accept={mediaTab === "video" ? "video/mp4,video/webm,video/quicktime" : "image/jpeg,image/png,image/webp"} onChange={onUpload} className="hidden" />
+        </div>
+
+        {error && <p className="text-xs text-red-600">{error}</p>}
+
+        {filtered.length === 0 ? (
+          <div className="border border-dashed border-gray-200 rounded-xl py-8 flex flex-col items-center justify-center text-gray-400">
+            {mediaTab === "video" ? <Video className="w-7 h-7 mb-1.5 opacity-60" /> : mediaTab === "activity" ? <Calendar className="w-7 h-7 mb-1.5 opacity-60" /> : <ImageIcon className="w-7 h-7 mb-1.5 opacity-60" />}
+            <span className="text-xs">{mediaTab === "video" ? "ยังไม่มีวิดีโอ" : mediaTab === "activity" ? "ยังไม่มีรูปกิจกรรม" : "ยังไม่มีรูปภาพ"}</span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5">
+            {filtered.map((item) => (
+              <div key={item.id} className="relative group rounded-xl overflow-hidden border border-gray-100 aspect-square bg-gray-50">
+                {item.type === "video" ? <video src={item.url} controls className="w-full h-full object-cover" /> : <img src={item.url} alt={item.name} className="w-full h-full object-cover" />}
+                <button type="button" onClick={() => onDelete(item.id)} className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-red-600">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100">
+        <p className="text-xs font-bold text-gray-500 uppercase mb-2">PFX Wallet</p>
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-gray-600">ยอด PFX</span>
+          <span className="text-2xl font-bold text-gray-900">0 <span className="text-sm font-medium text-purple-600">PFX</span></span>
+        </div>
+      </div>
+    </div>
+  );
+}
