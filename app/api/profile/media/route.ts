@@ -28,7 +28,7 @@ const safeName = (u: string) =>
 async function verifyToken(token: string | null): Promise<string | null> {
   if (!token) return null;
   try {
-    const res = await fetch("https://api.minepi.com/v2/me", {
+    const res = await fetch("https://minepi.com", {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
@@ -82,7 +82,12 @@ export async function GET(req: NextRequest) {
     const mediaItems = items.filter((item) => item?.type !== "avatar");
 
     return NextResponse.json(
-      { avatarUrl: avatarItem?.url ?? null, items: mediaItems },
+      {
+        avatarUrl: avatarItem?.url ?? null,
+        avatarPathname: avatarItem?.id ?? null,
+        avatarUpdatedAt: avatarItem?.createdAt ?? null,
+        items: mediaItems,
+      },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (err) {
