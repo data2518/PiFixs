@@ -96,7 +96,6 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   const storageKey = getStorageKey(username);
   const timeKey = getTimeKey(username);
 
-  // 1. โหลดแคชจาก localStorage ทันที และดึงข้อมูลล่าสุดจาก Vercel Blob
   useEffect(() => {
     try {
       const savedAvatar = localStorage.getItem(storageKey);
@@ -180,14 +179,12 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
         .toString(36)
         .slice(2, 7)}__avatar.jpg`;
 
-      // อัปโหลดตรงเข้า Vercel Blob
       const blob = await upload(pathname, compressedFile, {
         access: "public",
         handleUploadUrl: "/api/profile/media",
         clientPayload: piAccessToken,
       });
 
-      // ลบไฟล์ avatar เก่าบน Cloud (ถ้ามี) เพื่อไม่ให้เปลืองพื้นที่
       if (avatarPathname && avatarPathname !== blob.pathname) {
         fetch("/api/profile/media", {
           method: "DELETE",
@@ -316,3 +313,9 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
             accept="image/png,image/jpeg,image/webp"
             onChange={handleFileChange}
             className="hidden"
+          />
+        </div>
+
+        <div className="flex flex-col min-w-0">
+          <span className="text-lg font-bold text-gray-900 truncate">
+            {username}
