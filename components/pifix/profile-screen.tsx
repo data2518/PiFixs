@@ -2,7 +2,18 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { upload } from "@vercel/blob/client";
-import { Camera, User, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Camera,
+  User,
+  RefreshCw,
+  Trash2,
+  Image as ImageIcon,
+  Calendar,
+  Video,
+  Plus,
+  Globe,
+} from "lucide-react";
+import type { Language } from "@/lib/i18n";
 
 interface ProfileHeaderCardProps {
   username?: string;
@@ -11,6 +22,30 @@ interface ProfileHeaderCardProps {
   lastUpdated?: string;
   initialAvatarUrl?: string | null;
   onAvatarChange?: (file: File | null, previewUrl: string | null) => void;
+}
+
+interface MediaItem {
+  id: string;
+  type: "photo" | "activity" | "video";
+  name: string;
+  url: string;
+  mimeType: string;
+  size: number;
+  createdAt: number;
+}
+
+export interface ProfileScreenProps {
+  language: Language;
+  onOpenChatHistory: () => void;
+  onSelectLanguage: (lang: Language) => void;
+  experienceLevel: string;
+  onSetExperienceLevel: (level: any) => void;
+  onOpenLearn: () => void;
+  onOpenMine: () => void;
+  onOpenKyc: () => void;
+  onOpenScamLearn: () => void;
+  isAuthenticated?: boolean;
+  piAccessToken?: string | null;
 }
 
 const safeName = (u: string) =>
@@ -81,7 +116,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   username = "@wannonam",
   piAccessToken = null,
   isConnected = true,
-  lastUpdated = "12:51",
+  lastUpdated = "06:39",
   initialAvatarUrl = null,
   onAvatarChange,
 }) => {
@@ -300,22 +335,3 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
             <button
               type="button"
               onClick={handleRemoveAvatar}
-              title="ลบรูปโปรไฟล์"
-              className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center shadow border border-white hover:bg-red-600 transition"
-            >
-              <Trash2 className="w-3 h-3" />
-            </button>
-          )}
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-        </div>
-
-        <div className="flex flex-col min-w-0">
-          <span className="text-lg font-bold text-gray-900 truncate">
-            {username}
