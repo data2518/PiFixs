@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { list, del } from "@vercel/blob";
+import { verifyPiToken } from "@/lib/pi-identity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,18 +27,8 @@ const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
 async function verifyToken(token: string | null): Promise<string | null> {
-  if (!token) return null;
-  try {
-    const res = await fetch("https://minepi.com", {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const me = await res.json();
-    return me?.username ? safeName(String(me.username)) : null;
-  } catch {
-    return null;
-  }
+  const me = token ? await verifyPiToken(token) : null;
+  return me?.username ? safeName(me.username) : null;
 }
 
 const bearer = (req: NextRequest) => {
@@ -46,6 +37,14 @@ const bearer = (req: NextRequest) => {
 };
 
 export async function GET(req: NextRequest) {
+  // ?me=1 : ให้เซิร์ฟเวอร์บอกชื่อผู้ใช้จาก Pi access token
+  if (req.nextUrl.searchParams.get("me")) {
+    const username = await verifyToken(bearer(req));
+    return username
+      ? NextResponse.json({ username })
+      : NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
   const user = safeName(req.nextUrl.searchParams.get("username") ?? "");
   if (!user) {
     return NextResponse.json({ error: "missing username" }, { status: 400 });
