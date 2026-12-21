@@ -48,10 +48,10 @@ const compressImage = (file: File): Promise<File> =>
     reader.readAsDataURL(file);
   });
 
-export function ProfileHeaderCard({ username = "@wannonam", piAccessToken = null, isConnected = true }: Props) {
+export function ProfileHeaderCard({ username = "", piAccessToken = null, isConnected = true }: Props) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarPath, setAvatarPath] = useState<string | null>(null);
-  const [timeText, setTimeText] = useState("06:39");
+  const [timeText, setTimeText] = useState("-");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
