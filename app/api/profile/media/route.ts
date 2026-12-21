@@ -49,6 +49,7 @@ export async function GET(req: NextRequest) {
   if (!user) {
     return NextResponse.json({ error: "missing username" }, { status: 400 });
   }
+
   try {
     const { blobs } = await list({ prefix: `media/${user}/`, limit: 1000 });
     const items = blobs
@@ -56,11 +57,15 @@ export async function GET(req: NextRequest) {
         const parts = b.pathname.split("/");
         const type = parts[2] as MediaType;
         const file = parts[3] ?? "";
-        if (!["avatar", "photo", "activity", "video"].includes(type) || !file) return null;
+        if (!["avatar", "photo", "activity", "video"].includes(type) || !file) {
+          return null;
+        }
         const [idPart, ...rest] = file.split("__");
         const name = rest.join("__") || file;
         const ts = Number(idPart.split("-")[0]);
         const ext = file.split(".").pop()?.toLowerCase() ?? "";
+        const uploadedTime = new Date(b.uploadedAt).getTime();
+
         return {
           id: b.pathname,
           type,
@@ -68,17 +73,17 @@ export async function GET(req: NextRequest) {
           url: b.url,
           mimeType: MIME_BY_EXT[ext] ?? "application/octet-stream",
           size: b.size,
+          // ใช้เวลาจากชื่อไฟล์ถ้ามี และถ้าไม่มีหรือเพี้ยนให้ใช้เวลาที่อัปโหลดจริงบน Vercel Blob
           createdAt:
-            Number.isFinite(ts) && ts > 0
-              ? ts
-              : new Date(b.uploadedAt).getTime(),
+            Number.isFinite(ts) && ts > 1700000000000 ? ts : uploadedTime,
         };
       })
-      .filter(Boolean)
-      .sort((a, b) => b!.createdAt - a!.createdAt);
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort((a, b) => b.createdAt - a.createdAt);
 
-    const avatarItem = items.find((item) => item?.type === "avatar");
-    const mediaItems = items.filter((item) => item?.type !== "avatar");
+    // ดึงรูป avatar ล่าสุดเสมอ
+    const avatarItem = items.find((item) => item.type === "avatar");
+    const mediaItems = items.filter((item) => item.type !== "avatar");
 
     return NextResponse.json(
       {
@@ -87,7 +92,13 @@ export async function GET(req: NextRequest) {
         avatarUpdatedAt: avatarItem?.createdAt ?? null,
         items: mediaItems,
       },
-      { headers: { "Cache-Control": "no-store, max-age=0" } }
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
     );
   } catch (err) {
     console.error("media GET error:", err);
@@ -106,22 +117,49 @@ export async function POST(req: NextRequest) {
         if (!user) throw new Error("unauthorized");
 
         const parts = pathname.split("/");
+        const type = parts[2] as MediaType;
         if (
           parts[0] !== "media" ||
           parts[1] !== user ||
-          !["avatar", "photo", "activity", "video"].includes(parts[2]) ||
+          !["avatar", "photo", "activity", "video"].includes(type) ||
           parts.length !== 4
         ) {
           throw new Error("invalid path");
         }
-        const isVideo = parts[2] === "video";
+
+        const isVideo = type === "video";
         return {
           allowedContentTypes: isVideo ? VIDEO_TYPES : IMAGE_TYPES,
           maximumSizeInBytes: isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES,
-          addRandomSuffix: false,
+          // ใช้ true เพื่อป้องกันชื่อไฟล์ซ้ำและแก้ปัญหาเบราว์เซอร์จำแคชรูปเดิม
+          addRandomSuffix: true,
+          tokenPayload: JSON.stringify({ user, type }),
         };
       },
-      onUploadCompleted: async () => {},
+      onUploadCompleted: async ({ blob, tokenPayload }) => {
+        if (!tokenPayload) return;
+        try {
+          const { user, type } = JSON.parse(tokenPayload) as {
+            user: string;
+            type: MediaType;
+          };
+
+          // ถ้าเป็นการอัปโหลด avatar ใหม่ ให้ลบไฟล์ avatar เก่าของ user คนนี้ออก
+          // เพื่อประหยัดพื้นที่ และมั่นใจว่าเวลา GET จะได้รูปล่าสุดเสมอ
+          if (type === "avatar" && user) {
+            const { blobs } = await list({
+              prefix: `media/${user}/avatar/`,
+              limit: 100,
+            });
+            const oldAvatars = blobs.filter(
+              (b) => b.pathname !== blob.pathname
+            );
+            await Promise.all(oldAvatars.map((b) => del(b.url)));
+          }
+        } catch (err) {
+          console.error("onUploadCompleted cleanup error:", err);
+        }
+      },
     });
     return NextResponse.json(json);
   } catch (err) {
