@@ -111,8 +111,6 @@ export async function POST(req: NextRequest) {
       request: req,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const user = await verifyToken(clientPayload);
-        if (!user) throw new Error("unauthorized");
-
         const parts = pathname.split("/");
         const type = parts[2] as MediaType;
         if (
