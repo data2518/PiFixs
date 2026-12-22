@@ -137,7 +137,7 @@ export function ProfileScreen({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!piAccessToken) return setError("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนอัปโหลด");
+    //if (!piAccessToken) return setError("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนอัปโหลด");
 
     const user = safeName(username);
     if (!user) {
