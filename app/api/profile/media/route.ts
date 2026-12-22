@@ -37,7 +37,6 @@ const bearer = (req: NextRequest) => {
 };
 
 export async function GET(req: NextRequest) {
-  // ?me=1 : ให้เซิร์ฟเวอร์บอกชื่อผู้ใช้จาก Pi access token
   if (req.nextUrl.searchParams.get("me")) {
     const username = await verifyToken(bearer(req));
     return username
@@ -73,7 +72,6 @@ export async function GET(req: NextRequest) {
           url: b.url,
           mimeType: MIME_BY_EXT[ext] ?? "application/octet-stream",
           size: b.size,
-          // ใช้เวลาจากชื่อไฟล์ถ้ามี และถ้าไม่มีหรือเพี้ยนให้ใช้เวลาที่อัปโหลดจริงบน Vercel Blob
           createdAt:
             Number.isFinite(ts) && ts > 1700000000000 ? ts : uploadedTime,
         };
@@ -81,7 +79,6 @@ export async function GET(req: NextRequest) {
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .sort((a, b) => b.createdAt - a.createdAt);
 
-    // ดึงรูป avatar ล่าสุดเสมอ
     const avatarItem = items.find((item) => item.type === "avatar");
     const mediaItems = items.filter((item) => item.type !== "avatar");
 
@@ -131,7 +128,6 @@ export async function POST(req: NextRequest) {
         return {
           allowedContentTypes: isVideo ? VIDEO_TYPES : IMAGE_TYPES,
           maximumSizeInBytes: isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES,
-          // ใช้ true เพื่อป้องกันชื่อไฟล์ซ้ำและแก้ปัญหาเบราว์เซอร์จำแคชรูปเดิม
           addRandomSuffix: true,
           tokenPayload: JSON.stringify({ user, type }),
         };
@@ -144,8 +140,6 @@ export async function POST(req: NextRequest) {
             type: MediaType;
           };
 
-          // ถ้าเป็นการอัปโหลด avatar ใหม่ ให้ลบไฟล์ avatar เก่าของ user คนนี้ออก
-          // เพื่อประหยัดพื้นที่ และมั่นใจว่าเวลา GET จะได้รูปล่าสุดเสมอ
           if (type === "avatar" && user) {
             const { blobs } = await list({
               prefix: `media/${user}/avatar/`,
@@ -181,7 +175,7 @@ export async function DELETE(req: NextRequest) {
     if (!pathname || !pathname.startsWith(`media/${user}/`)) {
       return NextResponse.json({ error: "forbidden" }, { status: 403 });
     }
-    const { blobs } = await list({ prefix: pathname, limit: 1 });
+    const { blobs } = await list({ prefix: pathname, limit: 10 });
     const target = blobs.find((b) => b.pathname === pathname);
     if (target) await del(target.url);
     return NextResponse.json({ ok: true });
