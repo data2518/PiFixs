@@ -2,14 +2,25 @@ import { neon } from "@neondatabase/serverless"
 
 let schemaReady: Promise<void> | null = null
 
+// คืนค่าแรกที่เป็น connection string จริง ข้ามค่าตัวอย่างหรือค่าที่วางผิด
+export function getDatabaseUrl(): string | undefined {
+  return [
+    process.env.DATABASE_URL,
+    process.env.DATABASE_URL_DATABASE_URL,
+    process.env.DATABASE_URL_POSTGRES_URL,
+    process.env.DATABASE_URL_UNPOOLED,
+    process.env.POSTGRES_URL,
+    process.env.NEON_DATABASE_URL,
+  ]
+    .map((v) => v?.trim())
+    .find((v) => v && /^postgres(ql)?:\/\//.test(v) && !v.includes("@host/"))
+}
+
 export function getSql() {
-  const connectionString =
-    process.env.DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.NEON_DATABASE_URL
+  const connectionString = getDatabaseUrl()
 
   if (!connectionString) {
-    throw new Error("DATABASE_URL is not set")
+    throw new Error("DATABASE_URL is not set or is not a valid postgres URL")
   }
   return neon(connectionString)
 }
