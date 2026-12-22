@@ -1,6 +1,8 @@
 import { get, put } from "@vercel/blob";
 import { type NextRequest, NextResponse } from "next/server";
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // จำกัดขนาดรูปไม่เกิน 5 MB
+
 // 1. POST: สำหรับอัปโหลดรูปโปรไฟล์ขึ้น pifixs-blob (แบบ Private)
 export async function POST(request: NextRequest) {
   const userId = await getAuthenticatedUserId(request);
@@ -16,8 +18,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    // ตั้งชื่อไฟล์เก็บไว้ในโฟลเดอร์ของผู้ใช้คนนั้นๆ เช่น users/pi_123/avatar-173483...jpg
-    const ext = file.name.split(".").pop() || "png";
+    // ตรวจสอบว่าเป็นไฟล์รูปภาพและขนาดไม่เกินกำหนด
+    if (!file.type.startsWith("image/")) {
+      return NextResponse.json(
+        { error: "Only image files are allowed" },
+        { status: 400 },
+      );
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      return NextResponse.json(
+        { error: "File size exceeds 5MB limit" },
+        { status: 400 },
+      );
+    }
+
+    // ตั้งชื่อไฟล์เก็บไว้ในโฟลเดอร์ของผู้ใช้คนนั้นๆ
+    const ext = file.name.split(".").pop()?.toLowerCase() || "png";
     const pathname = `users/${userId}/avatar-${Date.now()}.${ext}`;
 
     const blob = await put(pathname, file, {
@@ -59,30 +76,35 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const result = await get(pathname, {
-    access: "private",
-  });
+  try {
+    const result = await get(pathname, {
+      access: "private",
+    });
 
-  if (result?.statusCode !== 200) {
+    if (!result || result.statusCode !== 200) {
+      return new NextResponse("Not found", { status: 404 });
+    }
+
+    // อนุญาตให้แสดงผลภาพ เสียง วิดีโอ text/plain, json, pdf บนเบราว์เซอร์ได้โดยตรง
+    const inlineTypes =
+      /^((image|audio|video)\/[a-z0-9.-]+|text\/plain|application\/(json|pdf))$/i;
+    let contentDisposition = result.blob.contentDisposition || "inline";
+    if (!inlineTypes.test(result.blob.contentType)) {
+      contentDisposition = contentDisposition.replace(/^inline/i, "attachment");
+    }
+
+    return new NextResponse(result.stream, {
+      headers: {
+        "Cache-Control": "private, no-cache",
+        "Content-Type": result.blob.contentType,
+        "Content-Disposition": contentDisposition,
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("Blob get error:", error);
     return new NextResponse("Not found", { status: 404 });
   }
-
-  // อนุญาตให้แสดงผลภาพ เสียง วิดีโอ text/plain, json, pdf บนเบราว์เซอร์ได้โดยตรง
-  const inlineTypes =
-    /^((image|audio|video)\/[a-z0-9.-]+|text\/plain|application\/(json|pdf))$/i;
-  let contentDisposition = result.blob.contentDisposition || "attachment";
-  if (!inlineTypes.test(result.blob.contentType)) {
-    contentDisposition = contentDisposition.replace(/^inline/i, "attachment");
-  }
-
-  return new NextResponse(result.stream, {
-    headers: {
-      "Cache-Control": "private, no-cache",
-      "Content-Type": result.blob.contentType,
-      "Content-Disposition": contentDisposition,
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
 }
 
 // ตรวจสอบตัวตนผู้ใช้ (ดึงจาก Cookie หรือ Header ที่ PiFixs ส่งมา)
