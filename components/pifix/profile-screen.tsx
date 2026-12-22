@@ -140,10 +140,6 @@ export function ProfileScreen({
     //if (!piAccessToken) return setError("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนอัปโหลด");
 
     const user = safeName(username);
-    if (!user) {
-      return setError("กำลังโหลดข้อมูลบัญชี Pi กรุณารอสักครู่แล้วลองใหม่อีกครั้ง");
-    }
-
     const isVideo = mediaTab === "video";
     if (file.size > (isVideo ? 50 : 5) * 1024 * 1024) {
       return setError(isVideo ? "วิดีโอต้องไม่เกิน 50 MB" : "รูปภาพต้องไม่เกิน 5 MB");
