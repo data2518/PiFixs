@@ -9,8 +9,19 @@ function isValidUserId(userId: unknown): userId is string {
   return typeof userId === "string" && userId.length > 0 && userId.length <= 128
 }
 
+// เลือกค่าแรกที่เป็น connection string จริง แล้วส่งให้ lib/db ผ่าน DATABASE_URL
 function hasDatabase() {
-  return Boolean(process.env.DATABASE_URL)
+  const url = [
+    process.env.DATABASE_URL,
+    process.env.DATABASE_URL_DATABASE_URL,
+    process.env.DATABASE_URL_POSTGRES_URL,
+    process.env.DATABASE_URL_UNPOOLED,
+  ]
+    .map((v) => v?.trim())
+    .find((v) => v?.startsWith("postgres") && !v.includes("@host/"))
+
+  if (url) process.env.DATABASE_URL = url
+  return Boolean(url)
 }
 
 // Log เตือนแค่ครั้งเดียวต่อ instance ไม่ให้ Vercel log รกทุก request
@@ -19,14 +30,19 @@ function warnMissingDbOnce() {
   if (!warnedMissingDb) {
     warnedMissingDb = true
     console.warn(
-      "[v0] DATABASE_URL is not set. /api/mining is running in fallback mode. " +
+      "[v0] No valid database URL. /api/mining is running in fallback mode. " +
         "Set DATABASE_URL in Vercel > Settings > Environment Variables, then Redeploy."
     )
   }
 }
 
+// ไม่พิมพ์ข้อความ error เต็ม เพราะอาจมี connection string และรหัสผ่านติดมา
+function logDbError(label: string, error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  console.error(label, message.split("Connection string:")[0].replace(/postgres(ql)?:\/\/\S+/g, "[hidden]"))
+}
+
 function fallbackLedger(identity: "pi" | "device", start: boolean) {
-  warnMissingDbOnce()
   const now = Date.now()
   return {
     totalBalance: 0,
@@ -51,7 +67,10 @@ async function resolveUserId(
     const pi = await verifyPiToken(token)
     if (pi) return { userId: `pi:${pi.uid}`, identity: "pi" }
   }
-  return isValidUserId(fallback) ? { userId: fallback, identity: "device" } : null
+  // ห้ามใช้ id จากเครื่องที่ขึ้นต้นด้วย "pi:" เพื่อกันการสวมรอยบัญชีคนอื่น
+  return isValidUserId(fallback) && !fallback.startsWith("pi:")
+    ? { userId: fallback, identity: "device" }
+    : null
 }
 
 // All time comparisons run in SQL with the database clock, so a device clock
@@ -118,8 +137,8 @@ export async function GET(request: Request) {
     )
   }
 
-  // เช็กก่อนเรียก getSql() เพื่อไม่ให้ throw "DATABASE_URL is not set" ทุก request
   if (!hasDatabase()) {
+    warnMissingDbOnce()
     return NextResponse.json(fallbackLedger(identity, false), {
       headers: rateLimitResponseHeaders(rateLimit),
     })
@@ -131,7 +150,7 @@ export async function GET(request: Request) {
       { headers: rateLimitResponseHeaders(rateLimit) }
     )
   } catch (error) {
-    console.error("[v0] mining GET error:", error)
+    logDbError("[v0] mining GET error:", error)
     return NextResponse.json(fallbackLedger(identity, false), {
       headers: rateLimitResponseHeaders(rateLimit),
     })
@@ -157,6 +176,7 @@ export async function POST(request: Request) {
   }
 
   if (!hasDatabase()) {
+    warnMissingDbOnce()
     return NextResponse.json(fallbackLedger(identity, true), {
       headers: rateLimitResponseHeaders(rateLimit),
     })
@@ -168,7 +188,7 @@ export async function POST(request: Request) {
       { headers: rateLimitResponseHeaders(rateLimit) }
     )
   } catch (error) {
-    console.error("[v0] mining POST error:", error)
+    logDbError("[v0] mining POST error:", error)
     return NextResponse.json(fallbackLedger(identity, true), {
       headers: rateLimitResponseHeaders(rateLimit),
     })
