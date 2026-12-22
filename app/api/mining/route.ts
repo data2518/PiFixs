@@ -9,6 +9,37 @@ function isValidUserId(userId: unknown): userId is string {
   return typeof userId === "string" && userId.length > 0 && userId.length <= 128
 }
 
+function hasDatabase() {
+  return Boolean(process.env.DATABASE_URL)
+}
+
+// Log เตือนแค่ครั้งเดียวต่อ instance ไม่ให้ Vercel log รกทุก request
+let warnedMissingDb = false
+function warnMissingDbOnce() {
+  if (!warnedMissingDb) {
+    warnedMissingDb = true
+    console.warn(
+      "[v0] DATABASE_URL is not set. /api/mining is running in fallback mode. " +
+        "Set DATABASE_URL in Vercel > Settings > Environment Variables, then Redeploy."
+    )
+  }
+}
+
+function fallbackLedger(identity: "pi" | "device", start: boolean) {
+  warnMissingDbOnce()
+  const now = Date.now()
+  return {
+    totalBalance: 0,
+    mineStart: start ? now : null,
+    lastSettled: null,
+    sessionCount: 0,
+    serverNow: now,
+    identity,
+    fallback: true,
+    dbConfigured: false,
+  }
+}
+
 // A verified Pi uid always wins over the client-supplied id, so the same
 // Pioneer reaches the same record from every device.
 async function resolveUserId(
@@ -66,6 +97,7 @@ async function loadLedger(userId: string, start: boolean) {
     lastSettled: row.last_settled === null ? null : Number(row.last_settled),
     sessionCount: Number(row.cycles),
     serverNow: Number(row.server_now),
+    dbConfigured: true,
   }
 }
 
@@ -85,6 +117,14 @@ export async function GET(request: Request) {
       { status: 429, headers: rateLimitResponseHeaders(rateLimit) }
     )
   }
+
+  // เช็กก่อนเรียก getSql() เพื่อไม่ให้ throw "DATABASE_URL is not set" ทุก request
+  if (!hasDatabase()) {
+    return NextResponse.json(fallbackLedger(identity, false), {
+      headers: rateLimitResponseHeaders(rateLimit),
+    })
+  }
+
   try {
     return NextResponse.json(
       { ...(await loadLedger(userId, false)), identity },
@@ -92,18 +132,9 @@ export async function GET(request: Request) {
     )
   } catch (error) {
     console.error("[v0] mining GET error:", error)
-    return NextResponse.json(
-      {
-        totalBalance: 0,
-        mineStart: null,
-        lastSettled: null,
-        sessionCount: 0,
-        serverNow: Date.now(),
-        identity,
-        fallback: true,
-      },
-      { headers: rateLimitResponseHeaders(rateLimit) }
-    )
+    return NextResponse.json(fallbackLedger(identity, false), {
+      headers: rateLimitResponseHeaders(rateLimit),
+    })
   }
 }
 
@@ -124,6 +155,13 @@ export async function POST(request: Request) {
       { status: 429, headers: rateLimitResponseHeaders(rateLimit) }
     )
   }
+
+  if (!hasDatabase()) {
+    return NextResponse.json(fallbackLedger(identity, true), {
+      headers: rateLimitResponseHeaders(rateLimit),
+    })
+  }
+
   try {
     return NextResponse.json(
       { ...(await loadLedger(userId, true)), identity },
@@ -131,18 +169,8 @@ export async function POST(request: Request) {
     )
   } catch (error) {
     console.error("[v0] mining POST error:", error)
-    const now = Date.now()
-    return NextResponse.json(
-      {
-        totalBalance: 0,
-        mineStart: now,
-        lastSettled: null,
-        sessionCount: 0,
-        serverNow: now,
-        identity,
-        fallback: true,
-      },
-      { headers: rateLimitResponseHeaders(rateLimit) }
-    )
+    return NextResponse.json(fallbackLedger(identity, true), {
+      headers: rateLimitResponseHeaders(rateLimit),
+    })
   }
 }
