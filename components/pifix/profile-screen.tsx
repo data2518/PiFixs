@@ -31,6 +31,40 @@ export interface ProfileScreenProps {
 const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
+const STORAGE_USER_KEY = "pifix_last_username";
+const getMediaStorageKey = (user: string) => `pifix_media_${user || "guest"}`;
+
+const readLocalMedia = (user: string): MediaItem[] => {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(getMediaStorageKey(user));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalMedia = (user: string, list: MediaItem[]) => {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(getMediaStorageKey(user), JSON.stringify(list));
+  } catch {
+    // ข้ามกรณีพื้นที่เก็บข้อมูลในเครื่องเต็ม
+  }
+};
+
+const mergeMediaLists = (local: MediaItem[], remote: MediaItem[]): MediaItem[] => {
+  const map = new Map<string, MediaItem>();
+  for (const item of [...remote, ...local]) {
+    if (item?.id && item?.url) {
+      map.set(item.id, item);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+};
+
 export function ProfileScreen({
   language,
   onSelectLanguage,
@@ -44,6 +78,20 @@ export function ProfileScreen({
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // 1) โหลด username และรูปที่เคยบันทึกไว้ในเครื่องทันทีเมื่อเปิดหน้า
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const cachedUser = window.localStorage.getItem(STORAGE_USER_KEY) || "";
+      if (cachedUser) {
+        setUsername(cachedUser);
+        const cachedItems = readLocalMedia(safeName(cachedUser));
+        if (cachedItems.length > 0) setItems(cachedItems);
+      }
+    } catch {}
+  }, []);
+
+  // 2) ดึง username ล่าสุดจาก Pi Token เมื่อเชื่อมต่อแล้ว
   useEffect(() => {
     if (!piAccessToken) return;
     fetch("/api/profile/media?me=1", {
@@ -51,18 +99,35 @@ export function ProfileScreen({
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((me) => {
-        if (me?.username) setUsername(`@${me.username}`);
+        if (me?.username) {
+          const formatted = `@${me.username}`;
+          setUsername(formatted);
+          try {
+            window.localStorage.setItem(STORAGE_USER_KEY, formatted);
+          } catch {}
+        }
       })
       .catch(() => {});
   }, [piAccessToken]);
 
+  // 3) โหลดรายการสื่อจาก localStorage และซิงก์กับเซิร์ฟเวอร์
   useEffect(() => {
     const user = safeName(username);
     if (!user) return;
+
+    const localItems = readLocalMedia(user);
+    if (localItems.length > 0) {
+      setItems(localItems);
+    }
+
     fetch(`/api/profile/media?username=${encodeURIComponent(user)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (Array.isArray(d?.items)) setItems(d.items);
+        if (Array.isArray(d?.items)) {
+          const merged = mergeMediaLists(localItems, d.items);
+          setItems(merged);
+          writeLocalMedia(user, merged);
+        }
       })
       .catch(() => {});
   }, [username]);
@@ -81,7 +146,7 @@ export function ProfileScreen({
     setUploading(true);
     setError(null);
     try {
-      const user = safeName(username);
+      const user = safeName(username) || "guest";
       const safeFile = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const pathname = `media/${user}/${mediaTab}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}__${safeFile}`;
       const blob = await upload(pathname, file, {
@@ -89,7 +154,20 @@ export function ProfileScreen({
         handleUploadUrl: "/api/profile/media",
         clientPayload: piAccessToken,
       });
-      setItems((prev) => [{ id: blob.pathname, type: mediaTab, name: file.name, url: blob.url, createdAt: Date.now() }, ...prev]);
+
+      const newItem: MediaItem = {
+        id: blob.pathname,
+        type: mediaTab,
+        name: file.name,
+        url: blob.url,
+        createdAt: Date.now(),
+      };
+
+      setItems((prev) => {
+        const updated = [newItem, ...prev];
+        writeLocalMedia(user, updated);
+        return updated;
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "อัปโหลดไม่สำเร็จ");
     } finally {
@@ -99,7 +177,14 @@ export function ProfileScreen({
 
   const onDelete = (pathname: string) => {
     if (!piAccessToken) return;
-    setItems((prev) => prev.filter((i) => i.id !== pathname));
+    const user = safeName(username) || "guest";
+
+    setItems((prev) => {
+      const updated = prev.filter((i) => i.id !== pathname);
+      writeLocalMedia(user, updated);
+      return updated;
+    });
+
     fetch("/api/profile/media", {
       method: "DELETE",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${piAccessToken}` },
