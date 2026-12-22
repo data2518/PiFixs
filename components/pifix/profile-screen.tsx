@@ -32,10 +32,10 @@ const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
 const STORAGE_USER_KEY = "pifix_last_username";
-const getMediaStorageKey = (user: string) => `pifix_media_${user || "guest"}`;
+const getMediaStorageKey = (user: string) => `pifix_media_${user}`;
 
 const readLocalMedia = (user: string): MediaItem[] => {
-  if (typeof window === "undefined") return [];
+  if (typeof window === "undefined" || !user) return [];
   try {
     const raw = window.localStorage.getItem(getMediaStorageKey(user));
     if (!raw) return [];
@@ -47,7 +47,7 @@ const readLocalMedia = (user: string): MediaItem[] => {
 };
 
 const writeLocalMedia = (user: string, list: MediaItem[]) => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !user) return;
   try {
     window.localStorage.setItem(getMediaStorageKey(user), JSON.stringify(list));
   } catch {
@@ -57,7 +57,8 @@ const writeLocalMedia = (user: string, list: MediaItem[]) => {
 
 const mergeMediaLists = (local: MediaItem[], remote: MediaItem[]): MediaItem[] => {
   const map = new Map<string, MediaItem>();
-  for (const item of [...remote, ...local]) {
+  // ให้ข้อมูลจากเซิร์ฟเวอร์ (remote) เป็นหลัก
+  for (const item of [...local, ...remote]) {
     if (item?.id && item?.url) {
       map.set(item.id, item);
     }
@@ -138,6 +139,11 @@ export function ProfileScreen({
     if (!file) return;
     if (!piAccessToken) return setError("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนอัปโหลด");
 
+    const user = safeName(username);
+    if (!user) {
+      return setError("กำลังโหลดข้อมูลบัญชี Pi กรุณารอสักครู่แล้วลองใหม่อีกครั้ง");
+    }
+
     const isVideo = mediaTab === "video";
     if (file.size > (isVideo ? 50 : 5) * 1024 * 1024) {
       return setError(isVideo ? "วิดีโอต้องไม่เกิน 50 MB" : "รูปภาพต้องไม่เกิน 5 MB");
@@ -146,7 +152,6 @@ export function ProfileScreen({
     setUploading(true);
     setError(null);
     try {
-      const user = safeName(username) || "guest";
       const safeFile = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const pathname = `media/${user}/${mediaTab}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}__${safeFile}`;
       const blob = await upload(pathname, file, {
@@ -177,7 +182,8 @@ export function ProfileScreen({
 
   const onDelete = (pathname: string) => {
     if (!piAccessToken) return;
-    const user = safeName(username) || "guest";
+    const user = safeName(username);
+    if (!user) return;
 
     setItems((prev) => {
       const updated = prev.filter((i) => i.id !== pathname);
