@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     const pathname = `users/${userId}/avatar-${Date.now()}.${ext}`;
 
     const blob = await put(pathname, file, {
-      access: "private",
+      access: "public",
       contentType: file.type,
     });
 
