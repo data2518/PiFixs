@@ -2,10 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { list, del } from "@vercel/blob";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 
+const BLOB_TOKEN =
+  process.env.BLOB_READ_WRITE_TOKEN || process.env.PUBLIC_BLOB_READ_WRITE_TOKEN;
+
 const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
-async function verifyPiToken(token: string | null): Promise<{ username: string } | null> {
+async function verifyPiToken(
+  token: string | null
+): Promise<{ username: string } | null> {
   if (!token) return null;
   try {
     const res = await fetch("https://api.minepi.com/v2/me", {
@@ -47,7 +52,10 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const { blobs } = await list({ prefix: `media/${user}/` });
+    const { blobs } = await list({
+      prefix: `media/${user}/`,
+      token: BLOB_TOKEN,
+    });
 
     // หารูปโปรไฟล์ล่าสุดในโฟลเดอร์ avatar
     const avatars = blobs
@@ -109,6 +117,7 @@ export async function POST(req: NextRequest) {
     const jsonResponse = await handleUpload({
       body,
       request: req,
+      token: BLOB_TOKEN,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const me = await verifyPiToken(clientPayload);
         if (!me) {
@@ -158,24 +167,4 @@ export async function DELETE(req: NextRequest) {
   const token = getBearerToken(req);
   const me = await verifyPiToken(token);
   if (!me) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const { pathname } = (await req.json()) as { pathname?: string };
-    const user = safeName(me.username);
-
-    if (!pathname || !pathname.startsWith(`media/${user}/`)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
-    await del(pathname);
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("DELETE /api/profile/media error:", err);
-    return NextResponse.json(
-      { error: "Failed to delete media" },
-      { status: 500 }
-    );
-  }
-}
+    return NextResponse.json({ error:
