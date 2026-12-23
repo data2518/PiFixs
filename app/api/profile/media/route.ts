@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { list, del, put } from "@vercel/blob";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 
-const BLOB_TOKEN =
-  process.env.BLOB_READ_WRITE_TOKEN || process.env.PUBLIC_BLOB_READ_WRITE_TOKEN;
+function getBlobToken(): string | undefined {
+  const token =
+    process.env.PUBLIC_BLOB_READ_WRITE_TOKEN ||
+    process.env.BLOB_READ_WRITE_TOKEN;
+  return token?.trim() || undefined;
+}
 
 const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
@@ -51,10 +55,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing username" }, { status: 400 });
   }
 
+  const blobToken = getBlobToken();
+  if (!blobToken) {
+    return NextResponse.json(
+      { error: "Missing PUBLIC_BLOB_READ_WRITE_TOKEN" },
+      { status: 500 }
+    );
+  }
+
   try {
     const { blobs } = await list({
       prefix: `media/${user}/`,
-      token: BLOB_TOKEN,
+      token: blobToken,
     });
 
     const avatars = blobs
@@ -108,9 +120,17 @@ export async function GET(req: NextRequest) {
 
 // 2) อัปโหลดไฟล์ (รองรับทั้ง FormData ส่งตรง และ Client Upload สำหรับไฟล์ใหญ่)
 export async function POST(req: NextRequest) {
+  const blobToken = getBlobToken();
+  if (!blobToken) {
+    return NextResponse.json(
+      { error: "Missing PUBLIC_BLOB_READ_WRITE_TOKEN" },
+      { status: 500 }
+    );
+  }
+
   const contentType = req.headers.get("content-type") || "";
 
-  // แบบส่งตรงผ่าน FormData (ใช้กับรูปโปรไฟล์)
+  // แบบส่งตรงผ่าน FormData (ใช้กับรูปโปรไฟล์และรูปภาพ)
   if (contentType.includes("multipart/form-data")) {
     const token = getBearerToken(req);
     const me = await verifyPiToken(token);
@@ -141,7 +161,7 @@ export async function POST(req: NextRequest) {
 
       const blob = await put(pathname, file, {
         access: "public",
-        token: BLOB_TOKEN,
+        token: blobToken,
       });
 
       return NextResponse.json({
@@ -163,7 +183,7 @@ export async function POST(req: NextRequest) {
     const jsonResponse = await handleUpload({
       body,
       request: req,
-      token: BLOB_TOKEN,
+      token: blobToken,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const me = await verifyPiToken(clientPayload);
         if (!me) {
@@ -208,6 +228,14 @@ export async function POST(req: NextRequest) {
 
 // 3) ลบไฟล์ออกจาก Vercel Blob
 export async function DELETE(req: NextRequest) {
+  const blobToken = getBlobToken();
+  if (!blobToken) {
+    return NextResponse.json(
+      { error: "Missing PUBLIC_BLOB_READ_WRITE_TOKEN" },
+      { status: 500 }
+    );
+  }
+
   const token = getBearerToken(req);
   const me = await verifyPiToken(token);
   if (!me) {
@@ -222,7 +250,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    await del(pathname, { token: BLOB_TOKEN });
+    await del(pathname, { token: blobToken });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("DELETE /api/profile/media error:", err);
