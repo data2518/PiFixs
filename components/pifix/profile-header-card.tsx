@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { upload } from "@vercel/blob/client";
 import { Camera, User, RefreshCw, Trash2 } from "lucide-react";
 
 interface Props {
@@ -107,7 +106,6 @@ export function ProfileHeaderCard({
             } catch {}
           }
         } else {
-          // หากบนเซิร์ฟเวอร์ไม่มีรูปโปรไฟล์ ให้ล้างแคชเก่าที่อาจเสียออก
           setAvatarUrl(null);
           setAvatarPath(null);
           setTimeText("-");
@@ -138,16 +136,24 @@ export function ProfileHeaderCard({
     setErr(null);
     try {
       const compressed = await compressImage(file);
-      const pathname = `media/${user}/avatar/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2, 7)}__avatar.jpg`;
-      const blob = await upload(pathname, compressed, {
-        access: "public",
-        handleUploadUrl: "/api/profile/media",
-        clientPayload: piAccessToken,
+      const formData = new FormData();
+      formData.append("file", compressed);
+      formData.append("folder", "avatar");
+
+      const res = await fetch("/api/profile/media", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${piAccessToken}`,
+        },
+        body: formData,
       });
 
-      if (avatarPath && avatarPath !== blob.pathname) {
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "อัปโหลดไม่สำเร็จ");
+      }
+
+      if (avatarPath && avatarPath !== data.pathname) {
         fetch("/api/profile/media", {
           method: "DELETE",
           headers: {
@@ -163,11 +169,11 @@ export function ProfileHeaderCard({
         minute: "2-digit",
       });
       try {
-        localStorage.setItem(sKey, blob.url);
+        localStorage.setItem(sKey, data.url);
         localStorage.setItem(tKey, now);
       } catch {}
-      setAvatarUrl(blob.url);
-      setAvatarPath(blob.pathname);
+      setAvatarUrl(data.url);
+      setAvatarPath(data.pathname);
       setTimeText(now);
     } catch (error) {
       setErr(error instanceof Error ? error.message : "อัปโหลดไม่สำเร็จ");
