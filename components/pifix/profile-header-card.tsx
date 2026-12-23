@@ -37,7 +37,10 @@ const compressImage = (file: File): Promise<File> =>
         if (!ctx) return reject(new Error("Canvas error"));
         ctx.drawImage(img, 0, 0, width, height);
         canvas.toBlob(
-          (b) => (b ? resolve(new File([b], "avatar.jpg", { type: "image/jpeg" })) : reject(new Error("Blob error"))),
+          (b) =>
+            b
+              ? resolve(new File([b], "avatar.jpg", { type: "image/jpeg" }))
+              : reject(new Error("Blob error")),
           "image/jpeg",
           0.85
         );
@@ -48,7 +51,11 @@ const compressImage = (file: File): Promise<File> =>
     reader.readAsDataURL(file);
   });
 
-export function ProfileHeaderCard({ username = "", piAccessToken = null, isConnected = true }: Props) {
+export function ProfileHeaderCard({
+  username = "",
+  piAccessToken = null,
+  isConnected = true,
+}: Props) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarPath, setAvatarPath] = useState<string | null>(null);
   const [timeText, setTimeText] = useState("-");
@@ -61,27 +68,60 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
   const tKey = `pifixs_av_t_${user}`;
 
   useEffect(() => {
+    if (!user) {
+      setAvatarUrl(null);
+      setAvatarPath(null);
+      setTimeText("-");
+      return;
+    }
+
+    let cancelled = false;
     try {
       const av = localStorage.getItem(sKey);
       const tm = localStorage.getItem(tKey);
-      if (av) setAvatarUrl(av);
-      if (tm) setTimeText(tm);
+      setAvatarUrl(av || null);
+      setTimeText(tm || "-");
     } catch {}
-    if (!user) return;
-    fetch(`/api/profile/media?username=${encodeURIComponent(user)}`, { cache: "no-store" })
+
+    fetch(`/api/profile/media?username=${encodeURIComponent(user)}`, {
+      cache: "no-store",
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!d?.avatarUrl) return;
-        setAvatarUrl(d.avatarUrl);
-        setAvatarPath(d.avatarPathname ?? null);
-        localStorage.setItem(sKey, d.avatarUrl);
-        if (d.avatarUpdatedAt) {
-          const t = new Date(d.avatarUpdatedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
-          setTimeText(t);
-          localStorage.setItem(tKey, t);
+        if (cancelled || !d) return;
+
+        if (d.avatarUrl) {
+          setAvatarUrl(d.avatarUrl);
+          setAvatarPath(d.avatarPathname ?? null);
+          try {
+            localStorage.setItem(sKey, d.avatarUrl);
+          } catch {}
+          if (d.avatarUpdatedAt) {
+            const t = new Date(d.avatarUpdatedAt).toLocaleTimeString("th-TH", {
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+            setTimeText(t);
+            try {
+              localStorage.setItem(tKey, t);
+            } catch {}
+          }
+        } else {
+          // หากบนเซิร์ฟเวอร์ไม่มีรูปโปรไฟล์ ให้ล้างแคชเก่าที่อาจเสียออก
+          setAvatarUrl(null);
+          setAvatarPath(null);
+          setTimeText("-");
+          try {
+            localStorage.removeItem(sKey);
+            localStorage.removeItem(tKey);
+          } catch {}
         }
       })
       .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, [user, sKey, tKey]);
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,13 +130,17 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
     if (!file) return;
     if (!file.type.startsWith("image/")) return setErr("รองรับเฉพาะ JPG, PNG, WEBP");
     if (file.size > 5 * 1024 * 1024) return setErr("ไฟล์ต้องไม่เกิน 5 MB");
-    if (!piAccessToken) return setErr("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนอัปโหลด");
+    if (!piAccessToken || !user) {
+      return setErr("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนอัปโหลด");
+    }
 
     setSaving(true);
     setErr(null);
     try {
       const compressed = await compressImage(file);
-      const pathname = `media/${user}/avatar/${Date.now()}-${Math.random().toString(36).slice(2, 7)}__avatar.jpg`;
+      const pathname = `media/${user}/avatar/${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 7)}__avatar.jpg`;
       const blob = await upload(pathname, compressed, {
         access: "public",
         handleUploadUrl: "/api/profile/media",
@@ -106,14 +150,22 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
       if (avatarPath && avatarPath !== blob.pathname) {
         fetch("/api/profile/media", {
           method: "DELETE",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${piAccessToken}` },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${piAccessToken}`,
+          },
           body: JSON.stringify({ pathname: avatarPath }),
         }).catch(() => {});
       }
 
-      const now = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
-      localStorage.setItem(sKey, blob.url);
-      localStorage.setItem(tKey, now);
+      const now = new Date().toLocaleTimeString("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      try {
+        localStorage.setItem(sKey, blob.url);
+        localStorage.setItem(tKey, now);
+      } catch {}
       setAvatarUrl(blob.url);
       setAvatarPath(blob.pathname);
       setTimeText(now);
@@ -128,6 +180,7 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
     const old = avatarPath;
     setAvatarUrl(null);
     setAvatarPath(null);
+    setTimeText("-");
     try {
       localStorage.removeItem(sKey);
       localStorage.removeItem(tKey);
@@ -135,7 +188,10 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
     if (old && piAccessToken) {
       fetch("/api/profile/media", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${piAccessToken}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${piAccessToken}`,
+        },
         body: JSON.stringify({ pathname: old }),
       }).catch(() => {});
     }
@@ -145,18 +201,52 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
     <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100">
       <div className="flex items-center gap-4">
         <div className="relative shrink-0">
-          <button type="button" onClick={() => inputRef.current?.click()} disabled={saving} className="w-16 h-16 rounded-full overflow-hidden bg-purple-100 border-2 border-purple-200 flex items-center justify-center">
-            {avatarUrl ? <img src={avatarUrl} alt={username} className="w-full h-full object-cover" /> : <User className="w-7 h-7 text-purple-600" />}
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={saving}
+            className="w-16 h-16 rounded-full overflow-hidden bg-purple-100 border-2 border-purple-200 flex items-center justify-center"
+          >
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={username}
+                onError={() => {
+                  setAvatarUrl(null);
+                  try {
+                    localStorage.removeItem(sKey);
+                  } catch {}
+                }}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <User className="w-7 h-7 text-purple-600" />
+            )}
           </button>
-          <button type="button" onClick={() => inputRef.current?.click()} disabled={saving} className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-purple-600 text-white flex items-center justify-center border-2 border-white">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={saving}
+            className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-purple-600 text-white flex items-center justify-center border-2 border-white"
+          >
             <Camera className="w-3.5 h-3.5" />
           </button>
           {avatarUrl && (
-            <button type="button" onClick={onRemove} className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center border border-white">
+            <button
+              type="button"
+              onClick={onRemove}
+              className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center border border-white"
+            >
               <Trash2 className="w-3 h-3" />
             </button>
           )}
-          <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={onFile} className="hidden" />
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={onFile}
+            className="hidden"
+          />
         </div>
         <div className="min-w-0">
           <p className="text-lg font-bold text-gray-900 truncate">{username}</p>
@@ -173,7 +263,12 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
           <RefreshCw className={`w-3.5 h-3.5 ${saving ? "animate-spin" : ""}`} />
           {saving ? "กำลังบันทึก..." : `อัปเดตล่าสุด ${timeText}`}
         </span>
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving} className="text-purple-600 font-medium">
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={saving}
+          className="text-purple-600 font-medium"
+        >
           {avatarUrl ? "เปลี่ยนรูปโปรไฟล์" : "+ เพิ่มรูปโปรไฟล์"}
         </button>
       </div>
