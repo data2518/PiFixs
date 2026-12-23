@@ -2,7 +2,17 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { upload } from "@vercel/blob/client";
-import { Trash2, Image as ImageIcon, Calendar, Video, Plus, Globe } from "lucide-react";
+import {
+  Trash2,
+  Image as ImageIcon,
+  Calendar,
+  Video,
+  Plus,
+  Globe,
+  ExternalLink,
+  Copy,
+  Check,
+} from "lucide-react";
 import type { Language } from "@/lib/i18n";
 import { ProfileHeaderCard } from "./profile-header-card";
 
@@ -29,6 +39,8 @@ export interface ProfileScreenProps {
   isAuthenticated?: boolean;
   piAccessToken?: string | null;
 }
+
+const PINET_APP_URL = "https://apppidc9152.pinet.com";
 
 const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
@@ -64,6 +76,7 @@ export function ProfileScreen({
   const [items, setItems] = useState<MediaItem[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 1) ชื่อผู้ใช้ที่บันทึกไว้ในเครื่อง
@@ -113,6 +126,16 @@ export function ProfileScreen({
       cancelled = true;
     };
   }, [username]);
+
+  const onCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(PINET_APP_URL);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      window.prompt("คัดลอกลิงก์ด้านล่าง:", PINET_APP_URL);
+    }
+  };
 
   const onUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -338,6 +361,35 @@ export function ProfileScreen({
             ))}
           </div>
         )}
+      </div>
+
+      {/* การ์ดทางเข้าลิงก์ PiNet */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-gray-900">ทางเข้าแอปบน PiNet</h2>
+            <p className="text-[11px] text-gray-500 break-all">{PINET_APP_URL}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <a
+            href={PINET_APP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#4a0e8f] hover:bg-[#6b3fa0] text-white text-xs font-semibold transition"
+          >
+            <ExternalLink className="w-4 h-4" />
+            เปิดลิงก์
+          </a>
+          <button
+            type="button"
+            onClick={onCopyLink}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-purple-200 bg-purple-50/50 text-purple-700 text-xs font-semibold hover:bg-purple-100/70 transition"
+          >
+            {copiedLink ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+            {copiedLink ? "คัดลอกแล้ว" : "คัดลอก"}
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100">
