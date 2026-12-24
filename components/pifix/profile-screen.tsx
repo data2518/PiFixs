@@ -263,4 +263,15 @@ export function ProfileScreen({
             onChange={(e) => onSelectLanguage(e.target.value as Language)}
             className="text-xs font-medium text-gray-700 bg-transparent focus:outline-none"
           >
-            <option value="th
+            <option value="th">ไทย</option>
+            <option value="en">English</option>
+            <option value="vi">Tiếng Việt</option>
+          </select>
+        </div>
+      </div>
+
+      <ProfileHeaderCard username={username} piAccessToken={piAccessToken} isConnected={isAuthenticated} />
+
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100 space-y-3">
+        <h2 className="text-sm font-bold text-gray-900">สื่อของฉัน</h2>
+        <div className="grid grid-cols-3 gap-1.5 bg-gray-100/80 p-1 rounded-xl text
