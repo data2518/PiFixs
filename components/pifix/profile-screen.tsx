@@ -92,6 +92,7 @@ export function ProfileScreen({
     if (!piAccessToken) return;
     fetch("/api/profile/media?me=1", {
       headers: { Authorization: `Bearer ${piAccessToken}` },
+      cache: "no-store",
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((me) => {
@@ -282,7 +283,7 @@ export function ProfileScreen({
                 setMediaTab(tab);
                 setError(null);
               }}
-              className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 ${
+              className={`py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 whitespace-nowrap ${
                 mediaTab === tab ? "bg-white text-purple-700 shadow-sm" : "text-gray-600"
               }`}
             >
@@ -401,6 +402,3 @@ export function ProfileScreen({
           </span>
         </div>
       </div>
-    </div>
-  );
-}
