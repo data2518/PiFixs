@@ -1,11 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 export interface DashboardProps {
   onOpenProfile?: () => void;
   onNavigate?: (tab: string) => void;
 }
+
+const AVATAR_KEY = 'pifix-avatar';
+const MAX_SIZE = 4_000_000;
 
 const QUICK_ACTIONS = [
   { tab: 'fix', icon: '🔧', title: 'แก้ด่วน', desc: 'แก้ปัญหา Pi ที่พบบ่อย' },
@@ -15,6 +18,42 @@ const QUICK_ACTIONS = [
 ];
 
 export function DashboardScreen({ onOpenProfile, onNavigate }: DashboardProps) {
+  const [avatar, setAvatar] = useState('');
+  const [uploading, setUploading] = useState(false);
+
+  // โหลดรูปที่จำไว้
+  useEffect(() => {
+    try {
+      setAvatar(localStorage.getItem(AVATAR_KEY) || '');
+    } catch {}
+  }, []);
+
+  const uploadAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > MAX_SIZE) {
+      alert('ใช้รูปขนาดไม่เกิน 4MB');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const res = await fetch('/api/avatar', { method: 'POST', body });
+      if (!res.ok) throw new Error('upload failed');
+      const { url } = await res.json();
+      if (!url) throw new Error('no url');
+      setAvatar(url);
+      localStorage.setItem(AVATAR_KEY, url);
+    } catch {
+      alert('อัปโหลดไม่สำเร็จ กรุณาลองใหม่');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const goTo = (tab: string) => {
     if (tab === 'profile' && onOpenProfile) {
       onOpenProfile();
@@ -28,14 +67,25 @@ export function DashboardScreen({ onOpenProfile, onNavigate }: DashboardProps) {
       {/* Header */}
       <header className="flex items-center justify-between border-b border-purple-100 bg-white/80 px-4 py-3 backdrop-blur">
         <h1 className="text-xl font-bold text-purple-900">PiFixs</h1>
-        <button
-          type="button"
-          onClick={() => goTo('profile')}
-          aria-label="โปรไฟล์"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-lg text-white shadow-md transition-transform active:scale-95"
+        <label
+          aria-label="เปลี่ยนรูปโปรไฟล์"
+          className="flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-lg text-white shadow-md transition-transform focus-within:ring-2 focus-within:ring-purple-400 active:scale-95"
         >
-          👤
-        </button>
+          {uploading ? (
+            '⏳'
+          ) : avatar ? (
+            <img src={avatar} alt="รูปโปรไฟล์" className="h-full w-full object-cover" />
+          ) : (
+            '👤'
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            disabled={uploading}
+            onChange={uploadAvatar}
+          />
+        </label>
       </header>
 
       {/* Main */}
