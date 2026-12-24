@@ -44,9 +44,15 @@ export async function GET(req: NextRequest) {
     const token = getBearerToken(req);
     const me = await verifyPiToken(token);
     if (!me) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
     }
-    return NextResponse.json({ username: me.username });
+    return NextResponse.json(
+      { username: me.username },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   }
 
   const rawUser = searchParams.get("username") || "";
@@ -101,14 +107,21 @@ export async function GET(req: NextRequest) {
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .sort((a, b) => b.createdAt - a.createdAt);
 
-    return NextResponse.json({
-      avatarUrl: latestAvatar?.url ?? null,
-      avatarPathname: latestAvatar?.pathname ?? null,
-      avatarUpdatedAt: latestAvatar
-        ? new Date(latestAvatar.uploadedAt).getTime()
-        : null,
-      items,
-    });
+    return NextResponse.json(
+      {
+        avatarUrl: latestAvatar?.url ?? null,
+        avatarPathname: latestAvatar?.pathname ?? null,
+        avatarUpdatedAt: latestAvatar
+          ? new Date(latestAvatar.uploadedAt).getTime()
+          : null,
+        items,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
   } catch (err) {
     console.error("GET /api/profile/media error:", err);
     return NextResponse.json(
@@ -163,6 +176,22 @@ export async function POST(req: NextRequest) {
         access: "public",
         token: blobToken,
       });
+
+      // ถ้าเป็นรูปโปรไฟล์ ให้ลบไฟล์เก่าออกเพื่อไม่ให้เปลืองพื้นที่ Vercel Blob
+      if (folder === "avatar") {
+        const { blobs } = await list({
+          prefix: `media/${user}/avatar/`,
+          token: blobToken,
+        });
+        const oldAvatars = blobs
+          .filter((b) => b.pathname !== blob.pathname)
+          .map((b) => b.pathname);
+        if (oldAvatars.length > 0) {
+          await del(oldAvatars, { token: blobToken }).catch((e) =>
+            console.error("Failed to cleanup old avatars:", e)
+          );
+        }
+      }
 
       return NextResponse.json({
         url: blob.url,
