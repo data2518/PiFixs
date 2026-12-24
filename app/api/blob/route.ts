@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await get(pathname, {
-      access: "private",
+      access: "public",
     });
 
     if (!result || result.statusCode !== 200) {
