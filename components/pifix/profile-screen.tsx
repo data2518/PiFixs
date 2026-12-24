@@ -274,4 +274,53 @@ export function ProfileScreen({
 
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100 space-y-3">
         <h2 className="text-sm font-bold text-gray-900">สื่อของฉัน</h2>
-        <div className="grid grid-cols-3 gap-1.5 bg-gray-100/80 p-1 rounded-xl text
+        <div className="grid grid-cols-3 gap-1.5 bg-gray-100/80 p-1 rounded-xl text-xs font-medium">
+          {(["photo", "activity", "video"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => {
+                setMediaTab(tab);
+                setError(null);
+              }}
+              className={`py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 whitespace-nowrap ${
+                mediaTab === tab ? "bg-white text-purple-700 shadow-sm" : "text-gray-600"
+              }`}
+            >
+              <span>{tab === "photo" ? "รูปภาพ" : tab === "activity" ? "กิจกรรม" : "วิดีโอ"}</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[10px] font-bold">
+                {items.filter((i) => i.type === tab).length}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-200 bg-purple-50/50 text-purple-700 text-xs font-semibold disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" />
+            {uploading ? "กำลังอัปโหลด..." : mediaTab === "video" ? "เพิ่มวิดีโอ" : "เพิ่มรูปภาพ"}
+          </button>
+          <span className="text-[11px] text-gray-500">
+            {mediaTab === "video" ? "MP4, WEBM, MOV ไม่เกิน 50 MB" : "JPG, PNG, WEBP ไม่เกิน 4 MB"}
+          </span>
+          <input
+            ref={inputRef}
+            type="file"
+            accept={
+              mediaTab === "video"
+                ? "video/mp4,video/webm,video/quicktime"
+                : "image/jpeg,image/png,image/webp"
+            }
+            onChange={onUpload}
+            className="hidden"
+          />
+        </div>
+
+        {error && (
+          <p role="alert" className="text-xs text-red-600">
+            {error}
