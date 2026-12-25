@@ -9,6 +9,10 @@ function getBlobToken(): string | undefined {
   return token?.trim() || undefined;
 }
 
+function getStoreId(): string | undefined {
+  return process.env.PUBLIC_BLOB_STORE_ID?.trim() || undefined;
+}
+
 const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
@@ -36,7 +40,7 @@ function getBearerToken(req: NextRequest): string | null {
   return auth.slice(7).trim() || null;
 }
 
-// 1) ดึงข้อมูลผู้ใช้ (?me=1) หรือดึงรูปโปรไฟล์และสื่อทั้งหมด (?username=...)
+// 1) GET
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
 
@@ -69,10 +73,13 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const storeId = getStoreId();
+
   try {
     const { blobs } = await list({
       prefix: `media/${user}/`,
       token: blobToken,
+      ...(storeId ? { storeId } : {}),
     });
 
     const avatars = blobs
@@ -96,11 +103,23 @@ export async function GET(req: NextRequest) {
           ? rawFile.split("__").slice(1).join("__")
           : rawFile;
 
+        // พยายามเดา mimeType จากนามสกุลไฟล์
+        const ext = name.split(".").pop()?.toLowerCase();
+        let mimeType = "application/octet-stream";
+        if (ext === "jpg" || ext === "jpeg") mimeType = "image/jpeg";
+        else if (ext === "png") mimeType = "image/png";
+        else if (ext === "webp") mimeType = "image/webp";
+        else if (ext === "mp4") mimeType = "video/mp4";
+        else if (ext === "webm") mimeType = "video/webm";
+        else if (ext === "mov") mimeType = "video/quicktime";
+
         return {
           id: b.pathname,
-          type: tab,
+          type: tab as "photo" | "activity" | "video",
           name,
           url: b.url,
+          mimeType,
+          size: b.size ?? 0,
           createdAt: new Date(b.uploadedAt).getTime(),
         };
       })
@@ -131,7 +150,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// 2) อัปโหลดไฟล์ (รองรับทั้ง FormData ส่งตรง และ Client Upload สำหรับไฟล์ใหญ่)
+// 2) POST
 export async function POST(req: NextRequest) {
   const blobToken = getBlobToken();
   if (!blobToken) {
@@ -141,9 +160,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const storeId = getStoreId();
   const contentType = req.headers.get("content-type") || "";
 
-  // แบบส่งตรงผ่าน FormData (ใช้กับรูปโปรไฟล์และรูปภาพ)
+  // แบบ FormData (รูปโปรไฟล์)
   if (contentType.includes("multipart/form-data")) {
     const token = getBearerToken(req);
     const me = await verifyPiToken(token);
@@ -175,21 +195,24 @@ export async function POST(req: NextRequest) {
       const blob = await put(pathname, file, {
         access: "public",
         token: blobToken,
+        ...(storeId ? { storeId } : {}),
       });
 
-      // ถ้าเป็นรูปโปรไฟล์ ให้ลบไฟล์เก่าออกเพื่อไม่ให้เปลืองพื้นที่ Vercel Blob
+      // ลบ avatar เก่า
       if (folder === "avatar") {
         const { blobs } = await list({
           prefix: `media/${user}/avatar/`,
           token: blobToken,
+          ...(storeId ? { storeId } : {}),
         });
         const oldAvatars = blobs
           .filter((b) => b.pathname !== blob.pathname)
           .map((b) => b.pathname);
         if (oldAvatars.length > 0) {
-          await del(oldAvatars, { token: blobToken }).catch((e) =>
-            console.error("Failed to cleanup old avatars:", e)
-          );
+          await del(oldAvatars, {
+            token: blobToken,
+            ...(storeId ? { storeId } : {}),
+          }).catch((e) => console.error("Failed to cleanup old avatars:", e));
         }
       }
 
@@ -206,7 +229,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // แบบ Client Upload (ใช้กับสื่อขนาดใหญ่ใน profile-screen.tsx)
+  // แบบ Client Upload
   const body = (await req.json()) as HandleUploadBody;
   try {
     const jsonResponse = await handleUpload({
@@ -214,7 +237,7 @@ export async function POST(req: NextRequest) {
       request: req,
       token: blobToken,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
-        const me = await verifyPiToken(clientPayload);
+        const me = await verifyPiToken(clientPayload as string);
         if (!me) {
           throw new Error("Unauthorized: กรุณาเชื่อมต่อ Pi Network ใหม่");
         }
@@ -240,6 +263,7 @@ export async function POST(req: NextRequest) {
             "video/quicktime",
           ],
           maximumSizeInBytes: 50 * 1024 * 1024,
+          ...(storeId ? { storeId } : {}),
         };
       },
       onUploadCompleted: async () => {},
@@ -255,7 +279,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// 3) ลบไฟล์ออกจาก Vercel Blob
+// 3) DELETE
 export async function DELETE(req: NextRequest) {
   const blobToken = getBlobToken();
   if (!blobToken) {
@@ -265,6 +289,7 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
+  const storeId = getStoreId();
   const token = getBearerToken(req);
   const me = await verifyPiToken(token);
   if (!me) {
@@ -279,7 +304,10 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    await del(pathname, { token: blobToken });
+    await del(pathname, {
+      token: blobToken,
+      ...(storeId ? { storeId } : {}),
+    });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("DELETE /api/profile/media error:", err);
