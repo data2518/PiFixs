@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Camera, User, RefreshCw, Trash2 } from "lucide-react";
+import { upload } from "@vercel/blob/client";
 
 interface Props {
   username?: string;
@@ -105,25 +106,22 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
     setSaving(true);
     setErr(null);
     try {
-      const formData = new FormData();
-      formData.append("file", await compressImage(file));
-      formData.append("folder", "avatar");
-      const res = await fetch("/api/profile/media", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${piAccessToken}` },
-        body: formData,
+      const image = await compressImage(file);
+      // รูปแบบ path ต้องตรงกับที่ route.ts ตรวจ: media/{user}/avatar/{ไฟล์}
+      const data = await upload(`media/${user}/avatar/${Date.now()}__avatar.jpg`, image, {
+        access: "public",
+        contentType: "image/jpeg",
+        handleUploadUrl: "/api/profile/media",
+        clientPayload: piAccessToken,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || `อัปโหลดไม่สำเร็จ (${res.status})`);
-      if (!data?.url) throw new Error("เซิร์ฟเวอร์ไม่ส่งที่อยู่รูปกลับมา");
 
       const now = formatTime(new Date());
       try {
         localStorage.setItem(sKey, data.url);
-        if (data.pathname) localStorage.setItem(pKey, data.pathname);
+        localStorage.setItem(pKey, data.pathname);
         localStorage.setItem(tKey, now);
       } catch {}
-      setAvatarUrl(data.url); setAvatarPath(data.pathname ?? null); setTimeText(now);
+      setAvatarUrl(data.url); setAvatarPath(data.pathname); setTimeText(now);
     } catch (error) {
       setErr(error instanceof Error ? error.message : "อัปโหลดไม่สำเร็จ");
     } finally {
