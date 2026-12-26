@@ -158,7 +158,11 @@ export async function POST(req: NextRequest) {
 
   // แบบ FormData (รูปโปรไฟล์ / รูปภาพ / กิจกรรม)
   if (contentType.includes("multipart/form-data")) {
-    const token = getBearerToken(req);{ error: "กรุณาเชื่อมต่อ Pi Network ใหม่" },
+    const token = getBearerToken(req);
+    const me = await verifyPiToken(token);
+    if (!me) {
+      return NextResponse.json(
+        { error: "กรุณาเชื่อมต่อ Pi Network ใหม่" },
         { status: 401 }
       );
     }
@@ -256,9 +260,21 @@ export async function POST(req: NextRequest) {
             "video/quicktime",
           ],
           maximumSizeInBytes: 50 * 1024 * 1024,
+          tokenPayload: JSON.stringify({ user, folder }),
         };
       },
-      onUploadCompleted: async () => {},
+      onUploadCompleted: async ({ blob, tokenPayload }) => {
+        // ลบรูปโปรไฟล์เก่า หลังอัปโหลดรูปใหม่สำเร็จ
+        try {
+          const { user, folder } = JSON.parse(tokenPayload || "{}");
+          if (folder !== "avatar" || !user) return;
+          const { blobs } = await list({ prefix: `media/${user}/avatar/`, token: blobToken });
+          const old = blobs.filter((b) => b.pathname !== blob.pathname).map((b) => b.url);
+          if (old.length > 0) await del(old, { token: blobToken });
+        } catch (err) {
+          console.error("Failed to cleanup old avatars:", err);
+        }
+      },
     });
 
     return NextResponse.json(jsonResponse);
@@ -305,6 +321,3 @@ export async function DELETE(req: NextRequest) {
     );
   }
 }
-    const me = await verifyPiToken(token);
-    if (!me) {
-      return NextResponse.json(
