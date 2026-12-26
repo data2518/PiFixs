@@ -11,6 +11,8 @@ interface Props {
 
 const safeName = (u: string) => u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
+const formatTime = (d: Date) => d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+
 const compressImage = (file: File): Promise<File> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -56,6 +58,7 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
   const tKey = `pifixs_av_t_${user}`;
 
   useEffect(() => {
+    setErr(null);
     if (!user) { setAvatarUrl(null); setAvatarPath(null); setTimeText("-"); return; }
     let cancelled = false;
     try {
@@ -65,27 +68,29 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
     } catch {}
 
     fetch(`/api/profile/media?username=${encodeURIComponent(user)}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
+      .then(async (r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
       .then((d) => {
-        if (cancelled || !d) return;
-        if (d.avatarUrl) {
-          setAvatarUrl(d.avatarUrl);
-          setAvatarPath(d.avatarPathname ?? null);
-          try {
-            localStorage.setItem(sKey, d.avatarUrl);
-            if (d.avatarPathname) localStorage.setItem(pKey, d.avatarPathname);
-          } catch {}
-          if (d.avatarUpdatedAt) {
-            const t = new Date(d.avatarUpdatedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
-            setTimeText(t);
-            try { localStorage.setItem(tKey, t); } catch {}
-          }
-        } else {
-          setAvatarUrl(null); setAvatarPath(null); setTimeText("-");
-          try { localStorage.removeItem(sKey); localStorage.removeItem(pKey); localStorage.removeItem(tKey); } catch {}
+        // ถ้าเซิร์ฟเวอร์ไม่ส่งรูปมา ให้คงรูปที่จำไว้ในเครื่อง
+        if (cancelled || !d?.avatarUrl) return;
+        setAvatarUrl(d.avatarUrl);
+        setAvatarPath(d.avatarPathname ?? null);
+        try {
+          localStorage.setItem(sKey, d.avatarUrl);
+          if (d.avatarPathname) localStorage.setItem(pKey, d.avatarPathname);
+        } catch {}
+        if (d.avatarUpdatedAt) {
+          const t = formatTime(new Date(d.avatarUpdatedAt));
+          setTimeText(t);
+          try { localStorage.setItem(tKey, t); } catch {}
         }
       })
-      .catch(() => {});
+      .catch((error) => {
+        console.error("โหลดรูปโปรไฟล์ไม่สำเร็จ", error);
+        if (!cancelled) setErr(`โหลดรูปจากเซิร์ฟเวอร์ไม่สำเร็จ (${error.message})`);
+      });
     return () => { cancelled = true; };
   }, [user, sKey, pKey, tKey]);
 
@@ -93,7 +98,7 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) return setErr("รองรับเฉพาะ JPG, PNG, WEBP");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setErr("รองรับเฉพาะ JPG, PNG, WEBP");
     if (file.size > 5 * 1024 * 1024) return setErr("ไฟล์ต้องไม่เกิน 5 MB");
     if (!piAccessToken || !user) return setErr("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนอัปโหลด");
 
@@ -110,14 +115,15 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || `อัปโหลดไม่สำเร็จ (${res.status})`);
+      if (!data?.url) throw new Error("เซิร์ฟเวอร์ไม่ส่งที่อยู่รูปกลับมา");
 
-      const now = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+      const now = formatTime(new Date());
       try {
         localStorage.setItem(sKey, data.url);
         if (data.pathname) localStorage.setItem(pKey, data.pathname);
         localStorage.setItem(tKey, now);
       } catch {}
-      setAvatarUrl(data.url); setAvatarPath(data.pathname); setTimeText(now);
+      setAvatarUrl(data.url); setAvatarPath(data.pathname ?? null); setTimeText(now);
     } catch (error) {
       setErr(error instanceof Error ? error.message : "อัปโหลดไม่สำเร็จ");
     } finally {
@@ -127,23 +133,27 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
 
   const onRemove = async () => {
     if (!piAccessToken) return setErr("กรุณาเชื่อมต่อบัญชี Pi Network ก่อนลบรูปโปรไฟล์");
-    const old = avatarPath;
-    setErr(null); setAvatarUrl(null); setAvatarPath(null); setTimeText("-");
-    try { localStorage.removeItem(sKey); localStorage.removeItem(pKey); localStorage.removeItem(tKey); } catch {}
-    if (old) {
-      try {
+    setSaving(true);
+    setErr(null);
+    try {
+      // ลบบนเซิร์ฟเวอร์ให้สำเร็จก่อน จึงลบออกจากหน้าจอและในเครื่อง
+      if (avatarPath) {
         const res = await fetch("/api/profile/media", {
           method: "DELETE",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${piAccessToken}` },
-          body: JSON.stringify({ pathname: old }),
+          body: JSON.stringify({ pathname: avatarPath }),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          setErr(data?.error || "ลบไฟล์บนเซิร์ฟเวอร์ไม่สำเร็จ");
+          throw new Error(data?.error || `ลบไฟล์บนเซิร์ฟเวอร์ไม่สำเร็จ (${res.status})`);
         }
-      } catch {
-        setErr("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์เพื่อลบรูปได้");
       }
+      setAvatarUrl(null); setAvatarPath(null); setTimeText("-");
+      try { localStorage.removeItem(sKey); localStorage.removeItem(pKey); localStorage.removeItem(tKey); } catch {}
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "ลบรูปไม่สำเร็จ");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -170,7 +180,7 @@ export function ProfileHeaderCard({ username = "", piAccessToken = null, isConne
         </div>
         <div className="min-w-0">
           <p className="text-lg font-bold text-gray-900 truncate">{username}</p>
-          {isConnected && (
+          {isConnected && piAccessToken && (
             <span className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-xs font-medium text-emerald-800">
               <span className="w-2 h-2 rounded-full bg-emerald-500" /> เชื่อมต่อกับ Pi Network แล้ว
             </span>
