@@ -1,129 +1,164 @@
-"use client";
+import { NextRequest, NextResponse } from "next/server";
+import { list, del, put } from "@vercel/blob";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { Camera, User, RefreshCw, Trash2 } from "lucide-react";
+export const dynamic = "force-dynamic";
 
-interface Props {
-  username?: string;
-  piAccessToken?: string | null;
-  isConnected?: boolean;
+function getBlobToken(): string | undefined {
+  const token =
+    process.env.PUBLIC_BLOB_READ_WRITE_TOKEN ||
+    process.env.BLOB_READ_WRITE_TOKEN;
+  return token?.trim() || undefined;
 }
 
 const safeName = (u: string) =>
   u.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
-const compressImage = (file: File): Promise<File> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        const max = 512;
-        if (width > max || height > max) {
-          if (width > height) {
-            height = Math.round((height * max) / width);
-            width = max;
-          } else {
-            width = Math.round((width * max) / height);
-            height = max;
-          }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("Canvas error"));
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob(
-          (b) =>
-            b
-              ? resolve(new File([b], "avatar.jpg", { type: "image/jpeg" }))
-              : reject(new Error("Blob error")),
-          "image/jpeg",
-          0.85
-        );
-      };
-      img.onerror = () => reject(new Error("ไฟล์รูปภาพไม่ถูกต้อง"));
-      img.src = ev.target?.result as string;
-    };
-    reader.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์ได้"));
-    reader.readAsDataURL(file);
-  });
-
-export function ProfileHeaderCard({
-  username = "",
-  piAccessToken = null,
-  isConnected = true,
-}: Props) {
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [avatarPath, setAvatarPath] = useState<string | null>(null);
-  const [timeText, setTimeText] = useState("-");
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const user = safeName(username);
-  const sKey = `pifixs_av_${user}`;
-  const pKey = `pifixs_av_p_${user}`;
-  const tKey = `pifixs_av_t_${user}`;
-
-  useEffect(() => {
-    if (!user) {
-      setAvatarUrl(null);
-      setAvatarPath(null);
-      setTimeText("-");
-      return;
-    }
-
-    let cancelled = false;
-    try {
-      const av = localStorage.getItem(sKey);
-      const ap = localStorage.getItem(pKey);
-      const tm = localStorage.getItem(tKey);
-      setAvatarUrl(av || null);
-      setAvatarPath(ap || null);
-      setTimeText(tm || "-");
-    } catch {}
-
-    fetch(`/api/profile/media?username=${encodeURIComponent(user)}`, {
+async function verifyPiToken(
+  token: string | null
+): Promise<{ username: string } | null> {
+  if (!token) return null;
+  try {
+    const res = await fetch("https://api.minepi.com/v2/me", {
+      headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.username) return null;
+    return { username: String(data.username) };
+  } catch {
+    return null;
+  }
+}
 
-        if (d.avatarUrl) {
-          setAvatarUrl(d.avatarUrl);
-          setAvatarPath(d.avatarPathname ?? null);
-          try {
-            localStorage.setItem(sKey, d.avatarUrl);
-            if (d.avatarPathname) localStorage.setItem(pKey, d.avatarPathname);
-          } catch {}
-          if (d.avatarUpdatedAt) {
-            const t = new Date(d.avatarUpdatedAt).toLocaleTimeString("th-TH", {
-              hour: "2-digit",
-              minute: "2-digit",
-            });
-            setTimeText(t);
-            try {
-              localStorage.setItem(tKey, t);
-            } catch {}
-          }
-        } else {
-          setAvatarUrl(null);
-          setAvatarPath(null);
-          setTimeText("-");
-          try {
-            localStorage.removeItem(sKey);
-            localStorage.removeItem(pKey);
-            localStorage.removeItem(tKey);
-          } catch {}
+function getBearerToken(req: NextRequest): string | null {
+  const auth = req.headers.get("authorization") || "";
+  if (!auth.startsWith("Bearer ")) return null;
+  return auth.slice(7).trim() || null;
+}
+
+// 1) GET
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+
+  if (searchParams.get("me") === "1") {
+    const token = getBearerToken(req);
+    const me = await verifyPiToken(token);
+    if (!me) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+    return NextResponse.json(
+      { username: me.username },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
+
+  const rawUser = searchParams.get("username") || "";
+  const user = safeName(rawUser);
+  if (!user) {
+    return NextResponse.json({ error: "Missing username" }, { status: 400 });
+  }
+
+  const blobToken = getBlobToken();
+  if (!blobToken) {
+    return NextResponse.json(
+      { error: "Missing PUBLIC_BLOB_READ_WRITE_TOKEN" },
+      { status: 500 }
+    );
+  }
+
+  try {
+    const { blobs } = await list({
+      prefix: `media/${user}/`,
+      token: blobToken,
+    });
+
+    const avatars = blobs
+      .filter((b) => b.pathname.startsWith(`media/${user}/avatar/`))
+      .sort(
+        (a, b) =>
+          new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+      );
+
+    const latestAvatar = avatars[0] ?? null;
+
+    const items = blobs
+      .map((b) => {
+        const parts = b.pathname.split("/");
+        const tab = parts[2];
+        if (tab !== "photo" && tab !== "activity" && tab !== "video") {
+          return null;
         }
-      })
-      .catch(() => {});
+        const rawFile = parts.slice(3).join("/");
+        const name = rawFile.includes("__")
+          ? rawFile.split("__").slice(1).join("__")
+          : rawFile;
 
-    return () => {
-      cancelled = true;
-    };
-  }, [user, sKey, pKey, tKey]);
+        const ext = name.split(".").pop()?.toLowerCase();
+        let mimeType = "application/octet-stream";
+        if (ext === "jpg" || ext === "jpeg") mimeType = "image/jpeg";
+        else if (ext === "png") mimeType = "image/png";
+        else if (ext === "webp") mimeType = "image/webp";
+        else if (ext === "mp4") mimeType = "video/mp4";
+        else if (ext === "webm") mimeType = "video/webm";
+        else if (ext === "mov") mimeType = "video/quicktime";
+
+        return {
+          id: b.pathname,
+          type: tab as "photo" | "activity" | "video",
+          name,
+          url: b.url,
+          mimeType,
+          size: b.size ?? 0,
+          createdAt: new Date(b.uploadedAt).getTime(),
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort((a, b) => b.createdAt - a.createdAt);
+
+    return NextResponse.json(
+      {
+        avatarUrl: latestAvatar?.url ?? null,
+        avatarPathname: latestAvatar?.pathname ?? null,
+        avatarUpdatedAt: latestAvatar
+          ? new Date(latestAvatar.uploadedAt).getTime()
+          : null,
+        items,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
+  } catch (err) {
+    console.error("GET /api/profile/media error:", err);
+    return NextResponse.json(
+      { error: "Failed to load media" },
+      { status: 500 }
+    );
+  }
+}
+
+// 2) POST
+export async function POST(req: NextRequest) {
+  const blobToken = getBlobToken();
+  if (!blobToken) {
+    return NextResponse.json(
+      { error: "Missing PUBLIC_BLOB_READ_WRITE_TOKEN" },
+      { status: 500 }
+    );
+  }
+
+  const contentType = req.headers.get("content-type") || "";
+
+  // แบบ FormData (รูปโปรไฟล์ / รูปภาพ / กิจกรรม)
+  if (contentType.includes("multipart/form-data")) {
+    const token = getBearerToken(req);
+    const me = await verifyPiToken(token);
+    if (!me) {
+      return NextResponse.json(
