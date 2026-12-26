@@ -172,9 +172,9 @@ export function ProfileScreen({
           headers: { Authorization: `Bearer ${piAccessToken}` },
           body: formData,
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(data?.error || "อัปโหลดรูปภาพไม่สำเร็จ");
+          throw new Error(data?.error || `อัปโหลดรูปภาพไม่สำเร็จ (${res.status})`);
         }
         uploadedUrl = data.url;
         uploadedPath = data.pathname;
@@ -235,7 +235,8 @@ export function ProfileScreen({
         },
         body: JSON.stringify({ pathname: id }),
       });
-      if (!res.ok) throw new Error(`delete ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || `delete ${res.status}`);
 
       setItems((prev) => {
         const updated = prev.filter((i) => i.id !== id);
@@ -244,7 +245,7 @@ export function ProfileScreen({
       });
     } catch (err) {
       console.error(err);
-      setError("ลบไม่สำเร็จ กรุณาลองอีกครั้ง");
+      setError(err instanceof Error ? err.message : "ลบไม่สำเร็จ กรุณาลองอีกครั้ง");
     }
   };
 
@@ -270,7 +271,11 @@ export function ProfileScreen({
         </div>
       </div>
 
-      <ProfileHeaderCard username={username} piAccessToken={piAccessToken} isConnected={isAuthenticated} />
+      <ProfileHeaderCard
+        username={username}
+        piAccessToken={piAccessToken}
+        isConnected={isAuthenticated}
+      />
 
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100 space-y-3">
         <h2 className="text-sm font-bold text-gray-900">สื่อของฉัน</h2>
