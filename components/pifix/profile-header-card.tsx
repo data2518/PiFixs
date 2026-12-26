@@ -125,3 +125,5 @@ export function ProfileHeaderCard({
 
     return () => {
       cancelled = true;
+    };
+  }, [user, sKey, pKey, tKey]);
