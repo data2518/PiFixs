@@ -1,0 +1,226 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-prompt: "Prompt";
+    --font-kanit: "Kanit";
+    
+    /* Kru Ai Thai Color Palette */
+    --background: 60 18% 96%; /* #F8F9FA */
+    --foreground: 270 10% 18%; /* #2D2D3A */
+    --card: 0 0% 100%;
+    --card-foreground: 270 10% 18%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 270 10% 18%;
+    --primary: 270 78% 31%; /* #6A0DAD Purple */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 45 100% 51%; /* #FFD700 Gold */
+    --secondary-foreground: 270 10% 18%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 195 100% 50%; /* #00BFFF Cyan */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 270 78% 31%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground;
+    background: #1a0b33;
+    min-height: 100vh;
+  }
+  
+  /* Smooth scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: rgba(106, 13, 173, 0.3);
+    border-radius: 4px;
+    transition: background 0.3s ease;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(106, 13, 173, 0.6);
+  }
+}
+
+@layer components {
+  /* Smooth gradient transitions */
+  .gradient-primary {
+    @apply bg-gradient-to-r from-primary via-primary to-primary/90;
+  }
+  
+  /* Chat message animations */
+  .message-enter {
+    animation: slideInUp 0.3s ease-out;
+  }
+  
+  @keyframes slideInUp {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes slideInDown {
+    from {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes pulseGlow {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+  
+  @keyframes shimmer {
+    0% {
+      background-position: -1000px 0;
+    }
+    100% {
+      background-position: 1000px 0;
+    }
+  }
+  
+  /* Loading skeleton animation */
+  .skeleton-loading {
+    background: linear-gradient(90deg, #f0e6ff 0%, #ffe6f0 50%, #f0e6ff 100%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite;
+  }
+  
+  /* Smooth button hover effects */
+  .btn-smooth {
+    @apply transition-all duration-300 ease-out;
+  }
+  
+  .btn-smooth:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(106, 13, 173, 0.2);
+  }
+  
+  .btn-smooth:active:not(:disabled) {
+    transform: translateY(0px);
+  }
+  
+  /* Chat bubble shadows */
+  .bubble-shadow {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+  
+  .bubble-shadow-hover {
+    transition: box-shadow 0.3s ease;
+  }
+  
+  .bubble-shadow-hover:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+  
+  /* Input focus glow */
+  .input-glow:focus {
+    box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.1);
+  }
+  
+  /* Splash screen animations */
+  @keyframes blobAnimation {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+    }
+    33% {
+      transform: translate(30px, -50px) scale(1.1);
+    }
+    66% {
+      transform: translate(-20px, 20px) scale(0.9);
+    }
+  }
+  
+  .animate-blob {
+    animation: blobAnimation 7s infinite;
+  }
+
+  /* Pi Network Studio - glassmorphism */
+  .glass-card {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .glass-card:active {
+    transform: scale(0.98);
+  }
+
+  .glow-ring {
+    box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.15), 0 8px 24px rgba(106, 13, 173, 0.35);
+  }
+
+  @keyframes glowPulse {
+    0%, 100% {
+      box-shadow: 0 0 12px 2px rgba(255, 215, 0, 0.35);
+    }
+    50% {
+      box-shadow: 0 0 22px 6px rgba(255, 215, 0, 0.55);
+    }
+  }
+
+  .animate-glow-pulse {
+    animation: glowPulse 2.4s ease-in-out infinite;
+  }
+
+  .deep-purple-bg {
+    background: radial-gradient(circle at 20% 0%, #3a1066 0%, #1a0b33 45%, #0d0620 100%);
+  }
+}
